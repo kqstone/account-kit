@@ -35,11 +35,13 @@ await ensure_schema(engine)
 | 新密码默认要字母、数字、ASCII 标点（不含空格） | `password_require_letter` / `_digit` / `_special`，均可关。不强制大小写混合。缺类 `PASSWORD_TOO_WEAK`；过短 `PASSWORD_TOO_SHORT`（文案 `{min}`）。先检长度再检弱 |
 | 用户名 3–50、字母或数字开头，仅 `.` `_` `-` | 空格、其它标点、emoji、中文 → `USERNAME_INVALID`。已有不合规用户名不改名、不踢登录；只有改成另一个用户名时才校验新值 |
 | `forbid_admin_like_usernames` 仍默认 False | 开时：现有 `ADMIN_LIKE`（含 compact 去 `[^a-z0-9]`）+ `root` 去分隔符子串（会误伤 `groot` / `rooter`）。`system` 不做 kit 子串 |
-| `create_user(..., password_set=True)` 走 `assert_password` | `password_set=False` 的随机占位密码不检 |
+| `create_user` / `provision_user` **始终**校验用户名字符集与长度 | `password_set=False` 只跳过密码复杂度（随机占位密码不检）。`password_set=True` 仍走 `assert_password` |
 | `GET /me` 增加 `password_must_change` | 第一版软提示。SSO / 微信登录、`password_set=false` 不标。管理员密码登录同样可标 |
 | 已有管理员 + 环境变量弱密 | 启动不改密、不退出。新建管理员 `ensure_admin` 失败（`admin123` 不能新建） |
 
 宿主跟版：打开复杂度（跟默认即可）；登录后读 `/me.password_must_change` 做横幅（套件导出 `passwordMustChangeMessage` / `resolveProfileLabels().passwordMustChange`）；建议 `admin_password_min_length=12`。web-course 须补登录后改密页。使用套件 `RegisterForm` / `ResetPasswordForm` / `PasswordForm` 的宿主升包即可获得规则说明与提交前预检。
+
+宿主若用邮箱 local-part 生成用户名（如 dental 的 `_username_seed`），须保证 3–50 位、字母或数字开头，不能以 `.` `_` `-` 开头；`a@` / `ab@` / `.foo@` 这类在 0.8.0 会直接 `USERNAME_INVALID`。
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.8.0（未发布）
+## 0.8.0（2026-11-28）
 
 用户名字符集、密码复杂度默认开启，以及弱密登录标记待改密。
 
@@ -18,7 +18,7 @@
 
 迁移：`sql/upgrade_0_8_0.sql` / `upgrade_sql("0.8.0")`；`ensure_schema` / `init_db` 幂等。老行全是 false。
 
-套件 UI（Vue / React 同等，0.8.0 未发布）：
+套件 UI（Vue / React 同等）：
 
 - `PasswordForm` 展示默认规则说明（最短 8 位，须同时含字母、数字、ASCII 特殊字符）。注册 / 重置表单同样展示。
 - 导出 `passwordMustChange` 文案（`resolveProfileLabels` / `passwordMustChangeMessage`），供顶栏 / 模态：「当前密码不符合安全要求，请修改后再继续」。
