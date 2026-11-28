@@ -141,7 +141,7 @@ class DbBody(BaseModel):
 class AdminBody(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     email: EmailStr
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8, description="至少 8 位，须含字母、数字和特殊字符")
 
 
 class SmtpBody(BaseModel):

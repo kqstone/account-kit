@@ -132,7 +132,7 @@ Body：
 ```json
 {
   "db": { "host": "127.0.0.1", "port": 5432, "user": "postgres", "password": "postgres", "database": "akdemo" },
-  "admin": { "username": "demo-admin", "email": "admin@example.com", "password": "secret1a" },
+  "admin": { "username": "demo-admin", "email": "admin@example.com", "password": "Secret1!a" },
   "features": {
     "refresh": true,
     "captcha": true,
@@ -158,7 +158,7 @@ Body：
 }
 ```
 
-- `admin.password` 至少 6 位。`admin.email` 须是合法邮箱（`user@localhost` 往往校验失败，用带点的域名）。
+- `admin.password` 至少 8 位，须含字母、数字和特殊字符。`admin.email` 须是合法邮箱（`user@localhost` 往往校验失败，用带点的域名）。
 - `features` 可省略，默认：**refresh / captcha / self_delete / two_factor_email / two_factor / logout / audit_log / role_change 全开**；`require_approval` 默认 **false**（否则注册后不能登录）；`session_mode` 为 `stateless` 或 `single_device`。
 - `mail_mode`：`console`（默认，打印 + 站内信箱）或 `smtp`（还要 `smtp.host`；无 user/password 也能发，方便 MailHog）。
 - 成功后写 `examples/demo/server/.demo-config.json`（已 gitignore），**不保存管理员密码**；随后在同一进程挂上 kit，**不用重启**。
@@ -226,7 +226,7 @@ Query 可选：`email`、`purpose`。
 {
   "username": "alice",
   "email": "alice@example.com",
-  "password": "secret1",
+  "password": "Secret1!a",
   "code": "123456",
   "full_name": "Alice",
   "institution": null,
@@ -236,7 +236,7 @@ Query 可选：`email`、`purpose`。
 }
 ```
 
-`gender`：`male`|`female`。`full_name` 也可写 `real_name`。密码最短 6。  
+`gender`：`male`|`female`。`full_name` 也可写 `real_name`。密码至少 8 位，须含字母、数字和特殊字符。  
 成功返回用户对象（见「用户对象」）。`require_approval=true` 时 `approval_status` 为 `pending`，登录 403。
 
 ### 登录

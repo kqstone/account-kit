@@ -59,7 +59,7 @@ async def test_setup_then_auth_smoke(demo):
         "/api/setup/init",
         json={
             "db": db,
-            "admin": {"username": "demo-admin", "email": "admin@example.com", "password": "secret1a"},
+            "admin": {"username": "demo-admin", "email": "admin@example.com", "password": "Secret1!a"},
             "features": {
                 "refresh": True,
                 "captcha": True,
@@ -80,7 +80,7 @@ async def test_setup_then_auth_smoke(demo):
         "/api/setup/init",
         json={
             "db": db,
-            "admin": {"username": "demo-admin", "email": "admin@example.com", "password": "secret1a"},
+            "admin": {"username": "demo-admin", "email": "admin@example.com", "password": "Secret1!a"},
             "mail_mode": "console",
         },
     )
@@ -94,7 +94,7 @@ async def test_setup_then_auth_smoke(demo):
 
     admin_login = await client.post(
         "/api/auth/login",
-        data={"username": "demo-admin", "password": "secret1a"},
+        data={"username": "demo-admin", "password": "Secret1!a"},
     )
     assert admin_login.status_code == 200, admin_login.text
     admin_tokens = admin_login.json()
@@ -115,14 +115,14 @@ async def test_setup_then_auth_smoke(demo):
 
     created = await client.post(
         "/api/auth/register",
-        json={"username": "user1", "email": email, "password": "secret1", "code": code},
+        json={"username": "user1", "email": email, "password": "Secret1!a", "code": code},
     )
     assert created.status_code == 200, created.text
     assert created.json()["username"] == "user1"
 
     logged = await client.post(
         "/api/auth/login",
-        data={"username": "user1", "password": "secret1"},
+        data={"username": "user1", "password": "Secret1!a"},
     )
     assert logged.status_code == 200, logged.text
     tokens = logged.json()
@@ -154,7 +154,7 @@ async def test_setup_then_auth_smoke(demo):
 
     deleted = await client.post(
         "/api/auth/me/delete",
-        json={"password": "secret1"},
+        json={"password": "Secret1!a"},
         headers=user_headers,
     )
     assert deleted.status_code == 200, deleted.text
@@ -192,7 +192,7 @@ async def test_demo_ensure_admin_no_hijack(demo, db_parts):
             user = User(
                 username="taken",
                 email="taken@example.com",
-                hashed_password=hash_password("secret1a"),
+                hashed_password=hash_password("Secret1!a"),
                 role=role.code,
                 is_admin=False,
                 is_active=True,
@@ -211,7 +211,7 @@ async def test_demo_ensure_admin_no_hijack(demo, db_parts):
         "/api/setup/init",
         json={
             "db": db_parts,
-            "admin": {"username": "taken", "email": "admin@example.com", "password": "secret1a"},
+            "admin": {"username": "taken", "email": "admin@example.com", "password": "Secret1!a"},
             "mail_mode": "console",
         },
     )
@@ -226,13 +226,13 @@ async def test_demo_admin_reject_reason(demo):
         "/api/setup/init",
         json={
             "db": db,
-            "admin": {"username": "demo-admin", "email": "admin@example.com", "password": "secret1a"},
+            "admin": {"username": "demo-admin", "email": "admin@example.com", "password": "Secret1!a"},
             "features": {"require_approval": True, "refresh": True},
             "mail_mode": "console",
         },
     )
     assert init.status_code == 200, init.text
-    admin_login = await client.post("/api/auth/login", data={"username": "demo-admin", "password": "secret1a"})
+    admin_login = await client.post("/api/auth/login", data={"username": "demo-admin", "password": "Secret1!a"})
     assert admin_login.status_code == 200, admin_login.text
     admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
 
@@ -246,12 +246,12 @@ async def test_demo_admin_reject_reason(demo):
     code = box.json()["items"][0]["code"]
     created = await client.post(
         "/api/auth/register",
-        json={"username": "penduser", "email": email, "password": "secret1", "code": code},
+        json={"username": "penduser", "email": email, "password": "Secret1!a", "code": code},
     )
     assert created.status_code == 200, created.text
     user = created.json()
     assert user["approval_status"] == "pending"
-    blocked = await client.post("/api/auth/login", data={"username": "penduser", "password": "secret1"})
+    blocked = await client.post("/api/auth/login", data={"username": "penduser", "password": "Secret1!a"})
     assert blocked.status_code == 403
     assert _code(blocked.json()) == "ACCOUNT_PENDING"
 
@@ -273,7 +273,7 @@ async def test_demo_admin_reject_reason(demo):
     assert body["approval_status"] == "rejected"
     assert body["approval_reason"] == "材料不完整"
 
-    login = await client.post("/api/auth/login", data={"username": "penduser", "password": "secret1"})
+    login = await client.post("/api/auth/login", data={"username": "penduser", "password": "Secret1!a"})
     assert login.status_code == 403, login.text
     payload = login.json()
     assert payload.get("code") == "ACCOUNT_REJECTED"
@@ -290,5 +290,5 @@ async def test_demo_admin_reject_reason(demo):
         headers=admin_headers,
     )
     assert approved.status_code == 200, approved.text
-    ok = await client.post("/api/auth/login", data={"username": "penduser", "password": "secret1"})
+    ok = await client.post("/api/auth/login", data={"username": "penduser", "password": "Secret1!a"})
     assert ok.status_code == 200, ok.text

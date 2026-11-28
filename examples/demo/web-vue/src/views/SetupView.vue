@@ -94,7 +94,7 @@
 
           <div class="form-group">
             <label class="form-label">{{ tt.adminPassword }}</label>
-            <input v-model="form.admin.password" type="password" required minlength="6" class="form-input" />
+            <input v-model="form.admin.password" type="password" required minlength="8" class="form-input" />
           </div>
         </fieldset>
 
@@ -255,7 +255,7 @@ const form = reactive({
   admin: {
     username: "demo-admin",
     email: "admin@example.com",
-    password: "secret1a",
+    password: "Secret1!a",
   },
   features: {
     refresh: true,
@@ -297,6 +297,16 @@ async function handleTestDb() {
 
 async function handleInit() {
   globalError.value = ""
+  const pwd = form.admin.password
+  if (
+    pwd.length < 8 ||
+    !/[A-Za-z]/.test(pwd) ||
+    !/\d/.test(pwd) ||
+    !/[^A-Za-z0-9]/.test(pwd)
+  ) {
+    globalError.value = tt.value.errAdminPasswordMin6
+    return
+  }
   submitting.value = true
   try {
     const payload: Record<string, any> = {
