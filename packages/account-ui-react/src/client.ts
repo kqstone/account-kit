@@ -17,6 +17,8 @@ export type AccountUser = {
   has_custom_avatar?: boolean
   /** 0.5.1: false for accounts without a user-known password (e.g. SSO-created). */
   password_set?: boolean
+  /** 0.8.0: true after a password login whose plaintext fails the current policy. Soft hint; APIs stay open. */
+  password_must_change?: boolean
   tier?: string | null
   tier_name?: string | null
   tier_badge_color?: string | null

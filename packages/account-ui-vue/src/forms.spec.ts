@@ -112,6 +112,9 @@ describe("RegisterForm pending", () => {
     const wrapper = mount(RegisterForm, {
       props: { client: client as unknown as AccountClient },
     })
+    await wrapper.find('input[autocomplete="username"]').setValue("alice_01")
+    await wrapper.find('input[type="email"]').setValue("ada@example.com")
+    await wrapper.find('input[autocomplete="new-password"]').setValue("Abcd123!")
     await wrapper.find("form.ak-form").trigger("submit")
     await flushPromises()
     expect(wrapper.emitted("success")).toBeTruthy()
@@ -128,6 +131,9 @@ describe("RegisterForm pending", () => {
     const wrapper = mount(RegisterForm, {
       props: { client: client as unknown as AccountClient },
     })
+    await wrapper.find('input[autocomplete="username"]').setValue("alice_01")
+    await wrapper.find('input[type="email"]').setValue("ada@example.com")
+    await wrapper.find('input[autocomplete="new-password"]').setValue("Abcd123!")
     await wrapper.find("form.ak-form").trigger("submit")
     await flushPromises()
     expect(wrapper.text()).not.toContain("注册成功，账号待管理员审批后方可登录")
@@ -264,6 +270,104 @@ describe("RegisterForm / ResetPasswordForm send-code UX", () => {
     await wrapper.find("button.ak-code-btn").trigger("click")
     await flushPromises()
     expect(sendCode).toHaveBeenNthCalledWith(2, "new@example.com", "register", "zh-CN")
+    wrapper.unmount()
+  })
+})
+
+describe("username / password policy precheck", () => {
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  function registerClient() {
+    return {
+      roles: vi.fn().mockResolvedValue([]),
+      register: vi.fn().mockResolvedValue({ username: "alice_01", approval_status: "approved" }),
+      sendCode: vi.fn(),
+    }
+  }
+
+  it("shows password rules on register and reset", () => {
+    const wrapper = mount(RegisterForm, { props: { client: registerClient() as unknown as AccountClient } })
+    expect(wrapper.text()).toContain("密码至少 8 位")
+    expect(wrapper.text()).toContain("字母")
+    wrapper.unmount()
+    const reset = mount(ResetPasswordForm, {
+      props: { client: { sendCode: vi.fn(), resetPassword: vi.fn() } as unknown as AccountClient },
+    })
+    expect(reset.text()).toContain("密码至少 8 位")
+    reset.unmount()
+  })
+
+  it("blocks invalid username and weak password before register", async () => {
+    const client = registerClient()
+    const wrapper = mount(RegisterForm, { props: { client: client as unknown as AccountClient } })
+    await wrapper.find('input[autocomplete="username"]').setValue("ab")
+    await wrapper.find('input[autocomplete="new-password"]').setValue("Abcd123!")
+    await wrapper.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(wrapper.text()).toContain("用户名无效")
+    expect(client.register).not.toHaveBeenCalled()
+    wrapper.unmount()
+
+    const againClient = registerClient()
+    const again = mount(RegisterForm, { props: { client: againClient as unknown as AccountClient } })
+    await again.find('input[autocomplete="username"]').setValue("alice_01")
+    await again.find('input[autocomplete="new-password"]').setValue("secret1")
+    await again.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(again.text()).toContain("密码过短，至少 8 位")
+    expect(againClient.register).not.toHaveBeenCalled()
+    again.unmount()
+  })
+
+  it("blocks PASSWORD_TOO_WEAK and charset-invalid usernames", async () => {
+    const client = registerClient()
+    const wrapper = mount(RegisterForm, { props: { client: client as unknown as AccountClient } })
+    await wrapper.find('input[autocomplete="username"]').setValue("alice_01")
+    await wrapper.find('input[autocomplete="new-password"]').setValue("abcd1234")
+    await wrapper.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(wrapper.text()).toContain("密码强度不足，须同时包含字母、数字和特殊字符")
+    expect(client.register).not.toHaveBeenCalled()
+    wrapper.unmount()
+
+    const againClient = registerClient()
+    const again = mount(RegisterForm, { props: { client: againClient as unknown as AccountClient } })
+    await again.find('input[autocomplete="username"]').setValue("用户")
+    await again.find('input[autocomplete="new-password"]').setValue("Abcd123!")
+    await again.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(again.text()).toContain("用户名无效")
+    expect(againClient.register).not.toHaveBeenCalled()
+    again.unmount()
+  })
+
+  it("does not intercept a weak password on the login page", async () => {
+    const client = mockClient()
+    const wrapper = mount(LoginForm, {
+      props: {
+        client: client as unknown as AccountClient,
+        defaultUsername: "alice",
+        defaultPassword: "secret1",
+      },
+    })
+    await wrapper.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(client.login).toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it("blocks a weak reset password before calling the client", async () => {
+    const resetPassword = vi.fn()
+    const wrapper = mount(ResetPasswordForm, {
+      props: { client: { sendCode: vi.fn(), resetPassword } as unknown as AccountClient },
+    })
+    await wrapper.find('input[autocomplete="new-password"]').setValue("abcdefgh")
+    await wrapper.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(wrapper.text()).toContain("密码强度不足")
+    expect(resetPassword).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

@@ -5,7 +5,15 @@ import { useAccountI18n, useKitLocale } from "./i18n"
 import { resolveFormLabels, type FormLabels } from "./labels"
 import { getMfaChallenge, type MfaChallenge } from "./mfa"
 import { useSendCode } from "./sendCode"
-import { formatError, interpolate, type DeepPartial } from "./utils"
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  formatError,
+  formatPolicyIssue,
+  interpolate,
+  passwordPolicyIssue,
+  usernamePolicyIssue,
+  type DeepPartial,
+} from "./utils"
 
 export type LoginSuccessExtra = { username: string; password: string; tokens: TokenPair }
 
@@ -215,6 +223,16 @@ export function RegisterForm({
   async function submit(event: FormEvent) {
     event.preventDefault()
     setError("")
+    const usernameIssue = usernamePolicyIssue(username)
+    if (usernameIssue) {
+      setError(formatPolicyIssue(usernameIssue, L, locale))
+      return
+    }
+    const passwordIssue = passwordPolicyIssue(password)
+    if (passwordIssue) {
+      setError(formatPolicyIssue(passwordIssue, L, locale))
+      return
+    }
     setBusy(true)
     try {
       const user = await client.register({
@@ -251,6 +269,7 @@ export function RegisterForm({
         {L.password}
         <input type="password" value={password} autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
       </label>
+      <p className="ak-hint">{interpolate(L.passwordRules, { min: DEFAULT_PASSWORD_MIN_LENGTH })}</p>
       <label>
         {L.fullNameOptional}
         <input value={fullName} autoComplete="name" onChange={(event) => setFullName(event.target.value)} />
@@ -339,6 +358,11 @@ export function ResetPasswordForm({
   async function submit(event: FormEvent) {
     event.preventDefault()
     setError("")
+    const passwordIssue = passwordPolicyIssue(password)
+    if (passwordIssue) {
+      setError(formatPolicyIssue(passwordIssue, L, locale))
+      return
+    }
     setBusy(true)
     try {
       await client.resetPassword(email.trim(), code.trim(), password)
@@ -371,6 +395,7 @@ export function ResetPasswordForm({
         {L.newPassword}
         <input type="password" value={password} autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} />
       </label>
+      <p className="ak-hint">{interpolate(L.passwordRules, { min: DEFAULT_PASSWORD_MIN_LENGTH })}</p>
       {send.info ? <p className="ak-success">{send.info}</p> : null}
       {error || send.error ? <p className="ak-error">{error || send.error}</p> : null}
       <button type="submit" disabled={busy}>

@@ -71,6 +71,6 @@ function onSuccess(accessToken) {
 
 ## 导出
 
-`LoginForm` `RegisterForm` `ResetPasswordForm` `TwoFactorSettings` `TwoFactorLoginDialog` `WechatQrLogin` `WechatBindSettings` `AvatarUploader` `UserAvatar` `ProfileFields` `TierBadge` `createAccountClient` `accountKitI18n` `provideAccountI18n` `useAccountI18n` `followVueI18n` `formatError` `resolveLocale` `getMfaChallenge` `getTrustedDeviceToken` `saveTrustedDeviceToken` `clearTrustedDeviceToken` `clearTrustedDeviceTokensForUser` `trustedDeviceScope`
+`LoginForm` `RegisterForm` `ResetPasswordForm` `PasswordForm` `TwoFactorSettings` `TwoFactorLoginDialog` `WechatQrLogin` `WechatBindSettings` `AvatarUploader` `UserAvatar` `ProfileFields` `TierBadge` `createAccountClient` `accountKitI18n` `provideAccountI18n` `useAccountI18n` `followVueI18n` `formatError` `passwordMustChangeMessage` `usernamePolicyIssue` `passwordPolicyIssue` `resolveLocale` `getMfaChallenge` `getTrustedDeviceToken` `saveTrustedDeviceToken` `clearTrustedDeviceToken` `clearTrustedDeviceTokensForUser` `trustedDeviceScope`
 
 MIT License

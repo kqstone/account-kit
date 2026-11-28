@@ -93,6 +93,10 @@ export type ProfileLabels = {
   confirmPassword: string
   passwordMismatch: string
   passwordChanged: string
+  /** 0.8.0: rule hint under the new-password field (default min 8 + letter/digit/special). */
+  passwordRules: string
+  /** 0.8.0: reusable banner/modal copy when ``/me.password_must_change`` is true. */
+  passwordMustChange: string
   uploadAvatar: string
   deleteAvatar: string
   uploading: string
@@ -164,6 +168,8 @@ export type FormLabels = {
   alreadyLoggedIn: string
   /** Shown after register when ``approval_status === "pending"``. */
   registerPending: string
+  /** 0.8.0: rule hint under the password field (default min 8 + letter/digit/special). */
+  passwordRules: string
   error: string
   errors: Record<string, string>
 }
@@ -433,6 +439,8 @@ const profileZh: ProfileLabels = {
   confirmPassword: "确认新密码",
   passwordMismatch: "两次输入的新密码不一致",
   passwordChanged: "密码已修改",
+  passwordRules: "密码至少 {min} 位，须同时包含字母、数字和 ASCII 特殊字符（不含空格）",
+  passwordMustChange: "当前密码不符合安全要求，请修改后再继续",
   uploadAvatar: "上传头像",
   deleteAvatar: "使用默认头像",
   uploading: "上传中…",
@@ -485,6 +493,8 @@ const profileEn: ProfileLabels = {
   confirmPassword: "Confirm new password",
   passwordMismatch: "New passwords do not match",
   passwordChanged: "Password updated",
+  passwordRules: "At least {min} characters, including a letter, a digit, and an ASCII special character (no spaces).",
+  passwordMustChange: "Your current password does not meet the security requirements. Please change it before continuing.",
   uploadAvatar: "Upload avatar",
   deleteAvatar: "Use default avatar",
   uploading: "Uploading…",
@@ -554,6 +564,7 @@ const formZh: FormLabels = {
   captchaInvalid: "图形验证码错误，请重试",
   alreadyLoggedIn: "已在{device}登录，再次提交将其下线",
   registerPending: "注册成功，账号待管理员审批后方可登录",
+  passwordRules: "密码至少 {min} 位，须同时包含字母、数字和 ASCII 特殊字符（不含空格）",
   error: "请求失败",
   errors: { ...defaultErrorLabels["zh-CN"] },
 }
@@ -594,6 +605,7 @@ const formEn: FormLabels = {
   captchaInvalid: "Wrong captcha, please retry",
   alreadyLoggedIn: "Signed in on {device}. Submit again to sign it out.",
   registerPending: "Registration succeeded. An admin must approve the account before you can sign in.",
+  passwordRules: "At least {min} characters, including a letter, a digit, and an ASCII special character (no spaces).",
   error: "Request failed",
   errors: { ...defaultErrorLabels.en },
 }
@@ -787,6 +799,15 @@ export function resolveProfileLabels(
 ): ProfileLabels {
   const loc = resolveLocale(language)
   return resolveSection(defaultProfileLabels[loc], messages, loc, "profile", override)
+}
+
+/** Reusable banner/modal copy for ``password_must_change``. */
+export function passwordMustChangeMessage(
+  language?: string,
+  override?: DeepPartial<ProfileLabels> | null,
+  messages?: AccountMessagesOverride | null,
+): string {
+  return resolveProfileLabels(language, override, messages).passwordMustChange
 }
 
 export function resolveFormLabels(

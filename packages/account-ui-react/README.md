@@ -32,6 +32,6 @@ export function Login() {
 
 ## 导出
 
-`LoginForm` `RegisterForm` `ResetPasswordForm` `TwoFactorSettings` `TwoFactorLoginDialog` `WechatQrLogin` `WechatBindSettings` `AvatarUploader` `UserAvatar` `ProfileFields` `TierBadge` `createAccountClient` `AccountKitProvider` `useAccountI18n` `followI18next` `formatError` `resolveLocale` `getMfaChallenge` `getTrustedDeviceToken` `saveTrustedDeviceToken` `clearTrustedDeviceToken` `clearTrustedDeviceTokensForUser` `trustedDeviceScope`
+`LoginForm` `RegisterForm` `ResetPasswordForm` `PasswordForm` `TwoFactorSettings` `TwoFactorLoginDialog` `WechatQrLogin` `WechatBindSettings` `AvatarUploader` `UserAvatar` `ProfileFields` `TierBadge` `createAccountClient` `AccountKitProvider` `useAccountI18n` `followI18next` `formatError` `passwordMustChangeMessage` `usernamePolicyIssue` `passwordPolicyIssue` `resolveLocale` `getMfaChallenge` `getTrustedDeviceToken` `saveTrustedDeviceToken` `clearTrustedDeviceToken` `clearTrustedDeviceTokensForUser` `trustedDeviceScope`
 
 MIT License

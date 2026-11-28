@@ -40,7 +40,7 @@ export function errorParamsOf(error: unknown): Record<string, string | number> {
   }
   const detail = body.detail
   if (detail && typeof detail === "object") {
-    for (const key of ["attempts_left", "retry_after", "device_name", "allowed", "reason", "orphan_username"]) {
+    for (const key of ["attempts_left", "retry_after", "device_name", "allowed", "reason", "orphan_username", "min"]) {
       const value = (detail as Record<string, unknown>)[key]
       if (typeof value === "string" || typeof value === "number") out[key] = value
     }
@@ -69,6 +69,62 @@ export function formatError(
   const table: Record<string, string> = { ...defaultErrorLabels[loc], ...(labels?.errors || {}) }
   if (code && table[code]) return interpolate(table[code], params)
   return messageOf(error, fallback)
+}
+
+/** Default kit 0.8.0 ``password_min_length``. */
+export const DEFAULT_PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MAX_BYTES = 72
+export const USERNAME_MIN_LENGTH = 3
+export const USERNAME_MAX_LENGTH = 50
+/** ASCII punctuation except space; same as Python ``string.punctuation``. */
+export const PASSWORD_SPECIAL_CHARS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+export const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+export type UsernamePasswordPolicyCode = "USERNAME_INVALID" | "PASSWORD_TOO_SHORT" | "PASSWORD_TOO_LONG" | "PASSWORD_TOO_WEAK"
+
+export type PolicyIssue = {
+  code: UsernamePasswordPolicyCode
+  params?: Record<string, string | number>
+}
+
+/** Charset and length only; reserved / admin-like names are host-configurable and left to the server. */
+export function usernamePolicyIssue(username: string): PolicyIssue | null {
+  const name = String(username ?? "").trim()
+  if (!name || name.length < USERNAME_MIN_LENGTH || name.length > USERNAME_MAX_LENGTH || !USERNAME_RE.test(name)) {
+    return { code: "USERNAME_INVALID" }
+  }
+  return null
+}
+
+function utf8ByteLength(value: string): number {
+  return new TextEncoder().encode(value).length
+}
+
+/** Matches server default complexity: min length, then 72-byte cap, then letter + digit + ASCII special. */
+export function passwordPolicyIssue(password: string, options?: { minLength?: number }): PolicyIssue | null {
+  const minLength = options?.minLength ?? DEFAULT_PASSWORD_MIN_LENGTH
+  if (password == null || password.length < minLength) {
+    return { code: "PASSWORD_TOO_SHORT", params: { min: minLength } }
+  }
+  if (utf8ByteLength(password) > PASSWORD_MAX_BYTES) {
+    return { code: "PASSWORD_TOO_LONG" }
+  }
+  const special = PASSWORD_SPECIAL_CHARS
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password) || ![...password].some((ch) => special.includes(ch))) {
+    return { code: "PASSWORD_TOO_WEAK" }
+  }
+  return null
+}
+
+export function formatPolicyIssue(
+  issue: PolicyIssue,
+  labels?: { errors?: Record<string, string>; error?: string } | null,
+  locale?: string,
+): string {
+  const loc = resolveLocale(locale)
+  const table: Record<string, string> = { ...defaultErrorLabels[loc], ...(labels?.errors || {}) }
+  if (table[issue.code]) return interpolate(table[issue.code], issue.params)
+  return issue.code
 }
 
 /** Default / fallback resend wait, matching server ``otp_resend_window_seconds``. */

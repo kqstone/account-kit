@@ -39,7 +39,7 @@ await ensure_schema(engine)
 | `GET /me` 增加 `password_must_change` | 第一版软提示。SSO / 微信登录、`password_set=false` 不标。管理员密码登录同样可标 |
 | 已有管理员 + 环境变量弱密 | 启动不改密、不退出。新建管理员 `ensure_admin` 失败（`admin123` 不能新建） |
 
-宿主跟版：打开复杂度（跟默认即可）；登录后读 `/me.password_must_change` 做横幅；建议 `admin_password_min_length=12`。web-course 须补登录后改密页。
+宿主跟版：打开复杂度（跟默认即可）；登录后读 `/me.password_must_change` 做横幅（套件导出 `passwordMustChangeMessage` / `resolveProfileLabels().passwordMustChange`）；建议 `admin_password_min_length=12`。web-course 须补登录后改密页。使用套件 `RegisterForm` / `ResetPasswordForm` / `PasswordForm` 的宿主升包即可获得规则说明与提交前预检。
 
 ---
 

@@ -102,6 +102,9 @@ describe("RegisterForm pending", () => {
     }
     const onSuccess = vi.fn()
     render(<RegisterForm client={client as unknown as AccountClient} onSuccess={onSuccess} />)
+    fireEvent.change(document.querySelector('input[autocomplete="username"]') as HTMLInputElement, { target: { value: "alice_01" } })
+    fireEvent.change(document.querySelector('input[type="email"]') as HTMLInputElement, { target: { value: "ada@example.com" } })
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "Abcd123!" } })
     fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
     await waitFor(() => expect(onSuccess).toHaveBeenCalled())
     expect(screen.getByText("注册成功，账号待管理员审批后方可登录")).toBeTruthy()
@@ -114,6 +117,9 @@ describe("RegisterForm pending", () => {
       sendCode: vi.fn(),
     }
     render(<RegisterForm client={client as unknown as AccountClient} onSuccess={() => undefined} />)
+    fireEvent.change(document.querySelector('input[autocomplete="username"]') as HTMLInputElement, { target: { value: "alice_01" } })
+    fireEvent.change(document.querySelector('input[type="email"]') as HTMLInputElement, { target: { value: "ada@example.com" } })
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "Abcd123!" } })
     fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
     await waitFor(() => expect(client.register).toHaveBeenCalled())
     expect(screen.queryByText("注册成功，账号待管理员审批后方可登录")).toBeNull()
@@ -235,5 +241,90 @@ describe("RegisterForm / ResetPasswordForm send-code UX", () => {
     fireEvent.click(document.querySelector("button.ak-code-btn") as HTMLButtonElement)
     await waitFor(() => expect(sendCode).toHaveBeenCalledTimes(2))
     expect(sendCode).toHaveBeenNthCalledWith(2, "new@example.com", "register", "zh-CN")
+  })
+})
+
+describe("username / password policy precheck", () => {
+  afterEach(() => {
+    cleanup()
+    document.body.innerHTML = ""
+  })
+
+  function registerClient() {
+    return {
+      roles: vi.fn().mockResolvedValue([]),
+      register: vi.fn().mockResolvedValue({ username: "alice_01", approval_status: "approved" }),
+      sendCode: vi.fn(),
+    }
+  }
+
+  it("shows password rules on register and reset", () => {
+    const { unmount } = render(<RegisterForm client={registerClient() as unknown as AccountClient} onSuccess={() => undefined} />)
+    expect(document.body.textContent).toContain("密码至少 8 位")
+    expect(document.body.textContent).toContain("字母")
+    unmount()
+    render(<ResetPasswordForm client={{ sendCode: vi.fn(), resetPassword: vi.fn() } as unknown as AccountClient} onSuccess={() => undefined} />)
+    expect(document.body.textContent).toContain("密码至少 8 位")
+  })
+
+  it("blocks invalid username and weak password before register", async () => {
+    const client = registerClient()
+    const { unmount } = render(<RegisterForm client={client as unknown as AccountClient} onSuccess={() => undefined} />)
+    fireEvent.change(document.querySelector('input[autocomplete="username"]') as HTMLInputElement, { target: { value: "ab" } })
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "Abcd123!" } })
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(document.body.textContent).toContain("用户名无效"))
+    expect(client.register).not.toHaveBeenCalled()
+    unmount()
+
+    const again = registerClient()
+    render(<RegisterForm client={again as unknown as AccountClient} onSuccess={() => undefined} />)
+    fireEvent.change(document.querySelector('input[autocomplete="username"]') as HTMLInputElement, { target: { value: "alice_01" } })
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "secret1" } })
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(document.body.textContent).toContain("密码过短，至少 8 位"))
+    expect(again.register).not.toHaveBeenCalled()
+  })
+
+  it("blocks PASSWORD_TOO_WEAK and charset-invalid usernames", async () => {
+    const client = registerClient()
+    const { unmount } = render(<RegisterForm client={client as unknown as AccountClient} onSuccess={() => undefined} />)
+    fireEvent.change(document.querySelector('input[autocomplete="username"]') as HTMLInputElement, { target: { value: "alice_01" } })
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "abcd1234" } })
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(document.body.textContent).toContain("密码强度不足，须同时包含字母、数字和特殊字符"))
+    expect(client.register).not.toHaveBeenCalled()
+    unmount()
+
+    const again = registerClient()
+    render(<RegisterForm client={again as unknown as AccountClient} onSuccess={() => undefined} />)
+    fireEvent.change(document.querySelector('input[autocomplete="username"]') as HTMLInputElement, { target: { value: "用户" } })
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "Abcd123!" } })
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(document.body.textContent).toContain("用户名无效"))
+    expect(again.register).not.toHaveBeenCalled()
+  })
+
+  it("does not intercept a weak password on the login page", async () => {
+    const client = mockClient()
+    render(
+      <LoginForm
+        client={client as unknown as AccountClient}
+        defaultUsername="alice"
+        defaultPassword="secret1"
+        onSuccess={() => undefined}
+      />,
+    )
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(client.login).toHaveBeenCalled())
+  })
+
+  it("blocks a weak reset password before calling the client", async () => {
+    const resetPassword = vi.fn()
+    render(<ResetPasswordForm client={{ sendCode: vi.fn(), resetPassword } as unknown as AccountClient} onSuccess={() => undefined} />)
+    fireEvent.change(document.querySelector('input[autocomplete="new-password"]') as HTMLInputElement, { target: { value: "abcdefgh" } })
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(document.body.textContent).toContain("密码强度不足"))
+    expect(resetPassword).not.toHaveBeenCalled()
   })
 })

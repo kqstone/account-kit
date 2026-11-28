@@ -18,6 +18,14 @@
 
 迁移：`sql/upgrade_0_8_0.sql` / `upgrade_sql("0.8.0")`；`ensure_schema` / `init_db` 幂等。老行全是 false。
 
+套件 UI（Vue / React 同等，0.8.0 未发布）：
+
+- `PasswordForm` 展示默认规则说明（最短 8 位，须同时含字母、数字、ASCII 特殊字符）。注册 / 重置表单同样展示。
+- 导出 `passwordMustChange` 文案（`resolveProfileLabels` / `passwordMustChangeMessage`），供顶栏 / 模态：「当前密码不符合安全要求，请修改后再继续」。
+- `RegisterForm` / `ResetPasswordForm` / `PasswordForm` 提交前预检用户名字符集与长度、密码复杂度；文案对齐 `USERNAME_INVALID` / `PASSWORD_TOO_SHORT`（带 `{min}`）/ `PASSWORD_TOO_WEAK`。
+- 登录页不预检弱密码。确认密码不一致仍只在 `PasswordForm`。
+- `AccountUser.password_must_change`；错误码表补 `PASSWORD_TOO_WEAK`，`PASSWORD_TOO_SHORT` 带 `{min}`。
+
 ## 0.7.1
 
 发码反馈与同用途重发间隔。无数据库迁移。

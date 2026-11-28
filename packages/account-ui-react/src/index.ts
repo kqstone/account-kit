@@ -36,8 +36,18 @@ export { ApprovalStatusBadge, SsoBindPanel, SsoBindSettings } from "./ssoBind"
 export { AccountKitProvider, followI18next, useAccountI18n, useKitLocale } from "./i18n"
 export type { AccountI18nContext, I18nLike } from "./i18n"
 export { defaultErrorLabels } from "./errors"
-export { canonicalErrorCode, errorCodeOf, formatDateTime, formatError, resolveLocale } from "./utils"
-export type { KitLocale } from "./utils"
+export {
+  canonicalErrorCode,
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  errorCodeOf,
+  formatDateTime,
+  formatError,
+  formatPolicyIssue,
+  passwordPolicyIssue,
+  resolveLocale,
+  usernamePolicyIssue,
+} from "./utils"
+export type { KitLocale, PolicyIssue, UsernamePasswordPolicyCode } from "./utils"
 export {
   defaultApprovalLabels,
   defaultFormLabels,
@@ -45,6 +55,7 @@ export {
   defaultSsoLabels,
   defaultTwoFactorLabels,
   defaultWechatLabels,
+  passwordMustChangeMessage,
   resolveApprovalLabels,
   resolveFormLabels,
   resolveProfileLabels,
