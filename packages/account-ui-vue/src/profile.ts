@@ -4,7 +4,18 @@ import { CodeInputRow } from "./authShell"
 import { useAccountI18n, useKitLocale } from "./i18n"
 import { resolveProfileLabels, type ProfileLabels } from "./labels"
 import { useSendCode } from "./sendCode"
-import { errorCodeOf, formatError, initialsOf, messageOf, textOf, type DeepPartial } from "./utils"
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  errorCodeOf,
+  formatError,
+  formatPolicyIssue,
+  initialsOf,
+  interpolate,
+  messageOf,
+  passwordPolicyIssue,
+  textOf,
+  type DeepPartial,
+} from "./utils"
 
 export type GenderFallbacks = { male?: string; female?: string; unspecified?: string }
 
@@ -247,7 +258,11 @@ export const PasswordForm = defineComponent({
         error.value = labels.passwordMismatch
         return
       }
-      if (!newPassword.value) return
+      const passwordIssue = passwordPolicyIssue(newPassword.value)
+      if (passwordIssue) {
+        error.value = formatPolicyIssue(passwordIssue, labels, locale.value)
+        return
+      }
       busy.value = true
       try {
         try {
@@ -298,6 +313,7 @@ export const PasswordForm = defineComponent({
             ? null
             : h("label", [labels.oldPassword, h("input", { type: "password", value: oldPassword.value, autocomplete: "current-password", onInput: (event: Event) => { oldPassword.value = textOf(event) } })]),
           h("label", [labels.newPassword, h("input", { type: "password", value: newPassword.value, autocomplete: "new-password", onInput: (event: Event) => { newPassword.value = textOf(event) } })]),
+          h("p", { class: "ak-hint" }, interpolate(labels.passwordRules, { min: DEFAULT_PASSWORD_MIN_LENGTH })),
           h("label", [labels.confirmPassword, h("input", { type: "password", value: confirmPassword.value, autocomplete: "new-password", onInput: (event: Event) => { confirmPassword.value = textOf(event) } })]),
           showCode()
             ? h(CodeInputRow, {

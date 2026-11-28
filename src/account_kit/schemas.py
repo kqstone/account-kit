@@ -105,6 +105,7 @@ class UserResponse(BaseModel):
     approval_decided_at: Optional[datetime] = None
     approved_at: Optional[datetime] = None
     password_set: bool = True
+    password_must_change: bool = False
     has_custom_avatar: bool = False
     pending_role: Optional[str] = None
     tier: Optional[str] = None

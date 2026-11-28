@@ -118,7 +118,7 @@ async def _bind_openid(api, user_id, openid="oid-alice"):
         await db.commit()
 
 
-async def _enable_totp(client, headers, password="secret1"):
+async def _enable_totp(client, headers, password="Secret1!a"):
     setup = await client.post("/api/auth/2fa/setup", json={"password": password}, headers=headers)
     assert setup.status_code == 200, setup.text
     secret = setup.json()["secret"]
@@ -165,7 +165,7 @@ async def test_disabled_skips_wechat_sql(api):
     user, body = await approved_user(api, username="nowx")
     changed = await api["client"].post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=bearer(body),
     )
     assert changed.status_code == 200, changed.text
@@ -177,13 +177,13 @@ async def test_disabled_skips_wechat_sql(api):
     code = api["sent"][-1]["code"]
     reset = await api["client"].post(
         "/api/auth/reset-password",
-        json={"email": "nowx2@example.com", "code": code, "new_password": "secret9"},
+        json={"email": "nowx2@example.com", "code": code, "new_password": "Secret9!i"},
     )
     assert reset.status_code == 200, reset.text
     api["config"].self_delete_enabled = True
     victim, tokens = await approved_user(api, username="nowx3")
     deleted = await api["client"].post(
-        "/api/auth/me/delete", json={"password": "secret1"}, headers=bearer(tokens)
+        "/api/auth/me/delete", json={"password": "Secret1!a"}, headers=bearer(tokens)
     )
     assert deleted.status_code == 200, deleted.text
     _admin, admin_headers = await make_admin(api, username="nowxadmin")
@@ -328,7 +328,7 @@ async def test_unbound_bind_existing_without_2fa(wx):
 
     bound = await client.post(
         "/api/auth/login/wechat/bind-existing",
-        json={"bind_ticket": started["ticket"], "username": "carol", "password": "secret1", "device_name": "web"},
+        json={"bind_ticket": started["ticket"], "username": "carol", "password": "Secret1!a", "device_name": "web"},
     )
     assert bound.status_code == 200, bound.text
     assert bound.json()["access_token"]
@@ -350,7 +350,7 @@ async def test_bind_existing_2fa_via_login_2fa_and_inline(wx):
     await client.post("/api/auth/login/wechat/scan", json={"ticket": started["scene"], "js_code": "oid-dave"})
     challenged = await client.post(
         "/api/auth/login/wechat/bind-existing",
-        json={"bind_ticket": started["ticket"], "username": "dave", "password": "secret1"},
+        json={"bind_ticket": started["ticket"], "username": "dave", "password": "Secret1!a"},
     )
     assert challenged.status_code == 401, challenged.text
     detail = challenged.json()["detail"]
@@ -373,7 +373,7 @@ async def test_bind_existing_2fa_via_login_2fa_and_inline(wx):
     # Unbind and bind again in one step with recovery code.
     unbind = await client.post(
         "/api/auth/wechat/unbind",
-        json={"password": "secret1", "recovery_code": recovery[0]},
+        json={"password": "Secret1!a", "recovery_code": recovery[0]},
         headers=bearer(done.json()),
     )
     assert unbind.status_code == 200, unbind.text
@@ -386,7 +386,7 @@ async def test_bind_existing_2fa_via_login_2fa_and_inline(wx):
         json={
             "bind_ticket": started2["ticket"],
             "username": "dave",
-            "password": "secret1",
+            "password": "Secret1!a",
             "recovery_code": recovery[1],
             "force": True,
         },
@@ -407,7 +407,7 @@ async def test_register_require_approval_no_token(wx):
             "bind_ticket": started["ticket"],
             "username": "newbie",
             "email": "new@example.com",
-            "password": "secret1",
+            "password": "Secret1!a",
             "code": code,
         },
     )
@@ -427,9 +427,9 @@ async def test_register_require_approval_no_token(wx):
         "/api/auth/login/wechat/register",
         json={
             "bind_ticket": started2["ticket"],
-            "username": "x",
+            "username": "xnew",
             "email": "x@example.com",
-            "password": "secret1",
+            "password": "Secret1!a",
             "code": "000000",
         },
     )
@@ -450,7 +450,7 @@ async def test_register_issues_tokens_when_approval_off(wx):
             "bind_ticket": started["ticket"],
             "username": "okuser",
             "email": "ok@example.com",
-            "password": "secret1",
+            "password": "Secret1!a",
             "code": code,
         },
     )
@@ -532,7 +532,7 @@ async def test_settings_bind_unbind(wx):
     assert bound.json()["bound"] is True
     assert "****" in bound.json()["openid_masked"]
 
-    unbind = await client.post("/api/auth/wechat/unbind", json={"password": "secret1"}, headers=headers)
+    unbind = await client.post("/api/auth/wechat/unbind", json={"password": "Secret1!a"}, headers=headers)
     assert unbind.status_code == 200, unbind.text
     assert unbind.json()["bound"] is False
     gone = await client.get("/api/auth/wechat/status", headers=headers)
@@ -550,7 +550,7 @@ async def test_password_change_cancels_tickets_keeps_identity(wx):
     await client.post("/api/auth/login/wechat/scan", json={"ticket": started["scene"], "js_code": "oid-hank"})
     changed = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=bearer(tokens),
     )
     assert changed.status_code == 200, changed.text
@@ -566,7 +566,7 @@ async def test_delete_user_cascades_identity(wx):
     user, tokens = await approved_user(wx, username="ivy")
     await _bind_openid(wx, user["id"], "oid-ivy")
     client = wx["client"]
-    deleted = await client.post("/api/auth/me/delete", json={"password": "secret1"}, headers=bearer(tokens))
+    deleted = await client.post("/api/auth/me/delete", json={"password": "Secret1!a"}, headers=bearer(tokens))
     assert deleted.status_code == 200, deleted.text
     async with wx["sessions"]() as db:
         ident = (await db.execute(select(WechatIdentity))).scalars().first()
@@ -597,7 +597,7 @@ async def test_invalid_js_code_and_already_bound(wx):
     await _bind_openid(wx, user["id"], "oid-taken")
     clash = await client.post(
         "/api/auth/login/wechat/bind-existing",
-        json={"bind_ticket": started["ticket"], "username": "kate", "password": "secret1", "force": True},
+        json={"bind_ticket": started["ticket"], "username": "kate", "password": "Secret1!a", "force": True},
     )
     assert clash.status_code == 409
     assert clash.json()["code"] == "WECHAT_ALREADY_BOUND"
@@ -680,7 +680,7 @@ async def test_bind_existing_captcha_off_no_gate(wx):
         assert "captcha_required" not in str(res.json().get("detail", ""))
     ok = await client.post(
         "/api/auth/login/wechat/bind-existing",
-        json={"bind_ticket": started["ticket"], "username": "capoff", "password": "secret1"},
+        json={"bind_ticket": started["ticket"], "username": "capoff", "password": "Secret1!a"},
     )
     assert ok.status_code == 200, ok.text
 
@@ -720,15 +720,15 @@ async def test_bind_existing_captcha_matches_login(wx):
     second = await bind("bad-pass")
     assert second.status_code == 401
     assert second.json()["detail"]["captcha_required"] is True
-    need = await bind("secret1")
+    need = await bind("Secret1!a")
     assert need.status_code == 428
     assert need.json()["code"] == "CAPTCHA_REQUIRED"
     assert need.json()["detail"] == {"code": "CAPTCHA_REQUIRED", "message": "需要图形验证码", "captcha_required": True}
-    wrong = await bind("secret1", captcha_id="cid", captcha_code="XXXX")
+    wrong = await bind("Secret1!a", captcha_id="cid", captcha_code="XXXX")
     assert wrong.status_code == 400
     assert wrong.json()["code"] == "CAPTCHA_INVALID"
     assert wrong.json()["detail"]["code"] == "CAPTCHA_INVALID"
-    ok = await bind("secret1", captcha_id="cid", captcha_code="ABCD")
+    ok = await bind("Secret1!a", captcha_id="cid", captcha_code="ABCD")
     assert ok.status_code == 200, ok.text
     assert checked[-1] == ("cid", "ABCD")
     assert ok.json()["access_token"]
@@ -746,7 +746,7 @@ async def test_bind_existing_captcha_shares_login_fail_counter(wx):
     started = await _unbound_bind_ticket(client, "oid-capshare")
     need = await client.post(
         "/api/auth/login/wechat/bind-existing",
-        json={"bind_ticket": started["ticket"], "username": "capshare", "password": "secret1"},
+        json={"bind_ticket": started["ticket"], "username": "capshare", "password": "Secret1!a"},
     )
     assert need.status_code == 428
     assert need.json()["code"] == "CAPTCHA_REQUIRED"
@@ -755,7 +755,7 @@ async def test_bind_existing_captcha_shares_login_fail_counter(wx):
         json={
             "bind_ticket": started["ticket"],
             "username": "capshare",
-            "password": "secret1",
+            "password": "Secret1!a",
             "captcha_id": "cid",
             "captcha_code": "ABCD",
         },
@@ -773,7 +773,7 @@ async def test_bind_existing_admin_always_captcha(wx):
     started = await _unbound_bind_ticket(client, "oid-capadmin")
     need = await client.post(
         "/api/auth/login/wechat/bind-existing",
-        json={"bind_ticket": started["ticket"], "username": "capadmin", "password": "secret1"},
+        json={"bind_ticket": started["ticket"], "username": "capadmin", "password": "Secret1!a"},
     )
     assert need.status_code == 428
     assert need.json()["code"] == "CAPTCHA_REQUIRED"
@@ -782,7 +782,7 @@ async def test_bind_existing_admin_always_captcha(wx):
         json={
             "bind_ticket": started["ticket"],
             "username": "capadmin",
-            "password": "secret1",
+            "password": "Secret1!a",
             "captcha_id": "a",
             "captcha_code": "OK",
             "force": True,

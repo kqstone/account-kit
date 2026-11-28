@@ -29,7 +29,7 @@ async def test_patch_me_email_requires_verification(api):
     assert no_pw.json()["detail"] == "当前密码错误"
     ok = await client.patch(
         "/api/auth/me",
-        json={"email": "new1@example.com", "email_code": code, "current_password": "secret1", "full_name": "N"},
+        json={"email": "new1@example.com", "email_code": code, "current_password": "Secret1!a", "full_name": "N"},
         headers=headers,
     )
     assert ok.status_code == 200, ok.text
@@ -46,7 +46,7 @@ async def test_post_me_email_flow_and_binding(api):
     # Another user cannot redeem a code issued to em2 even for the same address.
     stolen = await client.post(
         "/api/auth/me/email",
-        json={"new_email": "shared@example.com", "code": code, "password": "secret1"},
+        json={"new_email": "shared@example.com", "code": code, "password": "Secret1!a"},
         headers=bearer(b2),
     )
     assert stolen.status_code == 400
@@ -57,7 +57,7 @@ async def test_post_me_email_flow_and_binding(api):
     assert again.headers.get("retry-after")
     ok = await client.post(
         "/api/auth/me/email",
-        json={"new_email": "shared@example.com", "code": code, "password": "secret1"},
+        json={"new_email": "shared@example.com", "code": code, "password": "Secret1!a"},
         headers=bearer(b1),
     )
     assert ok.status_code == 200, ok.text

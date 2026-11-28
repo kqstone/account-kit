@@ -476,7 +476,7 @@ async def test_unapproved_and_disabled(sso):
     from tests.test_auth import _register
 
     pending = await _register(sso, email="pend@example.com", username="ssopend")
-    logged = await sso["client"].post("/api/auth/login", data={"username": "ssopend", "password": "secret1"})
+    logged = await sso["client"].post("/api/auth/login", data={"username": "ssopend", "password": "Secret1!a"})
     assert logged.status_code == 403
     user, body = await approved_user(sso, username="ssodis")
     async with sso["sessions"]() as db:
@@ -507,7 +507,7 @@ async def test_password_change_invalidates_unused_codes(sso):
     assert res.status_code == 200
     changed = await sso["client"].post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=bearer(body),
     )
     assert changed.status_code == 200, changed.text

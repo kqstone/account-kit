@@ -4,7 +4,17 @@ import { CodeInputRow } from "./authShell"
 import { useAccountI18n, useKitLocale } from "./i18n"
 import { resolveProfileLabels, type ProfileLabels } from "./labels"
 import { useSendCode } from "./sendCode"
-import { errorCodeOf, formatError, initialsOf, messageOf, type DeepPartial } from "./utils"
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  errorCodeOf,
+  formatError,
+  formatPolicyIssue,
+  initialsOf,
+  interpolate,
+  messageOf,
+  passwordPolicyIssue,
+  type DeepPartial,
+} from "./utils"
 
 export type GenderFallbacks = { male?: string; female?: string; unspecified?: string }
 
@@ -264,7 +274,11 @@ export function PasswordForm({
       setError(L.passwordMismatch)
       return
     }
-    if (!newPassword) return
+    const passwordIssue = passwordPolicyIssue(newPassword)
+    if (passwordIssue) {
+      setError(formatPolicyIssue(passwordIssue, L, locale))
+      return
+    }
     setBusy(true)
     try {
       try {
@@ -305,6 +319,7 @@ export function PasswordForm({
         {L.newPassword}
         <input type="password" value={newPassword} autoComplete="new-password" onChange={(event) => setNewPassword(event.target.value)} />
       </label>
+      <p className="ak-hint">{interpolate(L.passwordRules, { min: DEFAULT_PASSWORD_MIN_LENGTH })}</p>
       <label>
         {L.confirmPassword}
         <input type="password" value={confirmPassword} autoComplete="new-password" onChange={(event) => setConfirmPassword(event.target.value)} />

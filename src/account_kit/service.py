@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from account_kit.config import AccountKitConfig
-from account_kit.i18n import account_error, t
+from account_kit.i18n import AccountError, account_error, t
 from account_kit.models import Role, RoleChangeRequest, User, UserTier, UserTierAssignment
 from account_kit.otp import check_code, email_looks_valid, normalize_email
 from account_kit.profile import birth_year_month_to_date, format_birth_year_month, normalize_gender
@@ -21,6 +21,10 @@ ADMIN_LIKE = re.compile(
     r"admin|administrator|sysadmin|system[_\-]?admin|管理员|管理",
     re.IGNORECASE,
 )
+USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_NON_ALNUM = re.compile(r"[^a-z0-9]", re.IGNORECASE)
+# ASCII punctuation except space; same as string.punctuation.
+PASSWORD_SPECIAL_CHARS = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 MAX_DEVICE_NAME = 64
 EMAIL_CODE_REQUIRED = {"code": "EMAIL_CODE_REQUIRED", "email_code_required": True}
 
@@ -34,14 +38,29 @@ def assert_role_code(code: str) -> str:
     return cleaned
 
 
+def _compact_username(name: str) -> str:
+    return _NON_ALNUM.sub("", name).lower()
+
+
+def _username_admin_like(name: str) -> bool:
+    if ADMIN_LIKE.search(name):
+        return True
+    compact = _compact_username(name)
+    if not compact:
+        return False
+    if ADMIN_LIKE.search(compact):
+        return True
+    return "root" in compact
+
+
 def assert_username(config: AccountKitConfig, username: str) -> str:
     name = (username or "").strip()
-    if not name or len(name) > 50:
+    if not name or len(name) < 3 or len(name) > 50 or USERNAME_RE.fullmatch(name) is None:
         raise account_error(400, "USERNAME_INVALID")
     reserved = {item.lower() for item in config.reserved_usernames}
     if name.lower() in reserved:
         raise account_error(400, "USERNAME_RESERVED")
-    if config.forbid_admin_like_usernames and ADMIN_LIKE.search(name):
+    if config.forbid_admin_like_usernames and _username_admin_like(name):
         raise account_error(400, "USERNAME_ADMIN_LIKE")
     return name
 
@@ -50,12 +69,32 @@ def assert_username(config: AccountKitConfig, username: str) -> str:
 _DUMMY_PASSWORD_HASH = "$2b$12$su2Z9bluPGqPCdgq/3EFVODXINcgZvBNMg1bAh9.j6yB9L0MuqoV2"
 
 
+def _password_complexity_ok(config: AccountKitConfig, password: str) -> bool:
+    if config.password_require_letter and re.search(r"[A-Za-z]", password) is None:
+        return False
+    if config.password_require_digit and re.search(r"[0-9]", password) is None:
+        return False
+    if config.password_require_special and not any(ch in PASSWORD_SPECIAL_CHARS for ch in password):
+        return False
+    return True
+
+
 def assert_password(config: AccountKitConfig, password: str, *, admin: bool = False) -> None:
     minimum = config.effective_admin_password_min_length() if admin else int(config.password_min_length)
     if password is None or len(password) < minimum:
-        raise account_error(400, "PASSWORD_TOO_SHORT")
+        raise account_error(400, "PASSWORD_TOO_SHORT", params={"min": minimum})
     if len(password.encode("utf-8")) > 72:
         raise account_error(400, "PASSWORD_TOO_LONG")
+    if not _password_complexity_ok(config, password):
+        raise account_error(400, "PASSWORD_TOO_WEAK")
+
+
+def password_meets_policy(config: AccountKitConfig, password: str, *, admin: bool = False) -> bool:
+    try:
+        assert_password(config, password, admin=admin)
+        return True
+    except AccountError:
+        return False
 
 
 def sanitize_device_name(raw: Optional[str]) -> str:
@@ -126,6 +165,7 @@ async def to_response(db: AsyncSession, user: User) -> UserResponse:
             "birth_year_month": format_birth_year_month(user.birth_year_month),
             "has_custom_avatar": bool(user.avatar_path),
             "password_set": _password_set(user),
+            "password_must_change": bool(getattr(user, "password_must_change", False)),
             "tier": tier.code if tier else None,
             "tier_name": tier.name if tier else None,
             "tier_badge_color": tier.badge_color if tier else None,
@@ -231,6 +271,8 @@ async def create_user(
             password_set = False
     if password_set is None:
         password_set = True
+    if password_set:
+        assert_password(config, password)
     now = datetime.now(timezone.utc)
     user = User(
         username=username,
@@ -348,12 +390,20 @@ async def login_user_tokens(
 
     assert_login_allowed(user)
 
+    marked_must_change = False
+    if _password_set(user) and not password_meets_policy(config, password, admin=bool(user.is_admin)):
+        if not bool(getattr(user, "password_must_change", False)):
+            user.password_must_change = True
+            marked_must_change = True
+
     if config.two_factor_enabled and not mfa_satisfied:
         from account_kit.two_factor.service import is_enabled, mfa_required, trusted_device_ok
 
         skip_trusted = bool(user.is_admin and config.admin_require_2fa)
         trusted_ok = False if skip_trusted else await trusted_device_ok(db, user.id, trusted_device_token)
         if await is_enabled(db, user.id) and not trusted_ok:
+            if marked_must_change:
+                await db.commit()
             raise await mfa_required(db, user, sanitize_device_name(device_name), config)
 
     return await complete_login_tokens(db, config, user, force=force, device_name=device_name, ip=ip)
@@ -426,6 +476,7 @@ async def reset_password(db: AsyncSession, config: AccountKitConfig, email: str,
         raise account_error(404, "EMAIL_NOT_REGISTERED")
     user.hashed_password = hash_password(new_password)
     user.password_set = True
+    user.password_must_change = False
     if config.session_mode == "single_device":
         _clear_session(user)
     await revoke_credentials(db, config, user.id, "password_changed")
@@ -457,6 +508,7 @@ async def change_password(
         await check_code(db, config, user.email, "change_password", code, missing_detail=dict(EMAIL_CODE_REQUIRED))
     user.hashed_password = hash_password(new_password)
     user.password_set = True
+    user.password_must_change = False
     if config.session_mode == "single_device":
         _clear_session(user)
     await revoke_credentials(db, config, user.id, "password_changed")
@@ -522,6 +574,7 @@ async def update_profile(
         await check_code(db, config, code_email, "change_password", payload.code, missing_detail=dict(EMAIL_CODE_REQUIRED))
         user.hashed_password = hash_password(payload.new_password)
         user.password_set = True
+        user.password_must_change = False
         if config.session_mode == "single_device":
             _clear_session(user)
         await revoke_credentials(db, config, user.id, "password_changed")

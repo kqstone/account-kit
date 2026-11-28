@@ -1,8 +1,10 @@
 from account_kit.models import User
 from tests.test_auth import _register
 
+TEST_PASSWORD = "Secret1!a"
 
-async def approved_user(api, username="u1", email=None, password="secret1", login=True, **login_extra):
+
+async def approved_user(api, username="user1", email=None, password=TEST_PASSWORD, login=True, **login_extra):
     email = email or f"{username}@example.com"
     user = await _register(api, email=email, username=username)
     async with api["sessions"]() as db:

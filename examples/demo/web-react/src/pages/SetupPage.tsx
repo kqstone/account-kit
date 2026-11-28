@@ -26,7 +26,7 @@ export const SetupPage: React.FC = () => {
   // Admin Account State
   const [adminUsername, setAdminUsername] = useState('demo-admin')
   const [adminEmail, setAdminEmail] = useState('admin@example.com')
-  const [adminPassword, setAdminPassword] = useState('secret1a')
+  const [adminPassword, setAdminPassword] = useState('Secret1!a')
 
   // Features Switches State
   const [featureRefresh, setFeatureRefresh] = useState(true)
@@ -77,7 +77,12 @@ export const SetupPage: React.FC = () => {
       setSubmitError({ type: 'admin' })
       return
     }
-    if (adminPassword.length < 6) {
+    if (
+      adminPassword.length < 8 ||
+      !/[A-Za-z]/.test(adminPassword) ||
+      !/\d/.test(adminPassword) ||
+      !/[^A-Za-z0-9]/.test(adminPassword)
+    ) {
       setSubmitError({ type: 'pwd' })
       return
     }
@@ -274,6 +279,7 @@ export const SetupPage: React.FC = () => {
                   onChange={(e) => setAdminPassword(e.target.value)}
                   placeholder="••••••••"
                   required
+                  minLength={8}
                 />
               </label>
             </div>
@@ -371,7 +377,7 @@ export const SetupPage: React.FC = () => {
                   : submitError.type === 'admin'
                   ? t.errFillAdminInfo
                   : submitError.type === 'pwd'
-                  ? t.errAdminPasswordMin6
+                  ? t.errAdminPasswordRule
                   : t.setupInitFailed)}
             </div>
           )}

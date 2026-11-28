@@ -39,7 +39,7 @@ def _code(res):
 async def test_register_pending_blocks_login(api):
     user = await _register(api, email="pend@example.com", username="pend1")
     assert user["approval_status"] == "pending"
-    blocked = await api["client"].post("/api/auth/login", data={"username": "pend1", "password": "secret1"})
+    blocked = await api["client"].post("/api/auth/login", data={"username": "pend1", "password": "Secret1!a"})
     assert blocked.status_code == 403
     assert blocked.json()["code"] == "ACCOUNT_PENDING"
 
@@ -64,7 +64,7 @@ async def test_dedicated_approval_approve_then_login(api):
     assert body["approval_reason"] is None
     assert body["approval_decided_by"] == "admin:apprboss"
     assert body["approved_at"]
-    logged = await api["client"].post("/api/auth/login", data={"username": "need1", "password": "secret1"})
+    logged = await api["client"].post("/api/auth/login", data={"username": "need1", "password": "Secret1!a"})
     assert logged.status_code == 200, logged.text
     assert any(item["purpose"] == "approval_approved" and item["to"] == "need@example.com" for item in notices)
     assert "admin_user_approved" in await audit_events(api, user["id"])
@@ -118,7 +118,7 @@ async def test_dedicated_reject_requires_reason_and_clears_session(api):
     assert me.json()["params"]["reason"] == "材料不完整"
     assert "材料不完整" in me.json()["detail"]["message"]
 
-    login = await api["client"].post("/api/auth/login", data={"username": "rejuser", "password": "secret1"})
+    login = await api["client"].post("/api/auth/login", data={"username": "rejuser", "password": "Secret1!a"})
     assert login.status_code == 403
     assert login.json()["code"] == "ACCOUNT_REJECTED"
     assert login.json()["params"]["reason"] == "材料不完整"
@@ -159,7 +159,7 @@ async def test_cannot_revoke_admin_approval(api):
 async def test_create_user_default_approved_ignores_switch(api):
     api["config"].require_approval = True
     async with api["sessions"]() as db:
-        user = await create_user(db, get_config(), username="hostok", email="hostok@example.com", password="secret1")
+        user = await create_user(db, get_config(), username="hostok", email="hostok@example.com", password="Secret1!a")
         assert user.approval_status == "approved"
         assert user.approved_at is not None
 
@@ -180,7 +180,7 @@ async def test_provision_respects_switch_and_admin_source(api):
         assert pending.approval_status == "pending"
         assert pending.approved_at is None
         admin_user = await provision_user(
-            db, get_config(), username="adm1", email="adm1@example.com", password="secret1", source="admin"
+            db, get_config(), username="adm1", email="adm1@example.com", password="Secret1!a", source="admin"
         )
         assert admin_user.approval_status == "approved"
         api["config"].require_approval = False
@@ -194,7 +194,7 @@ async def test_provision_respects_switch_and_admin_source(api):
 async def test_ensure_admin_ignores_require_approval(api):
     api["config"].require_approval = True
     async with api["sessions"]() as db:
-        admin = await ensure_admin(db, "root2", "root2@example.com", "secret1", config=get_config())
+        admin = await ensure_admin(db, "root2", "root2@example.com", "Secret1!a", config=get_config())
         assert admin.approval_status == "approved"
         assert admin.is_admin is True
 
@@ -299,7 +299,7 @@ async def test_assert_login_allowed_splits_codes():
 
 async def test_set_user_approval_library(api):
     async with api["sessions"]() as db:
-        user = await create_user(db, get_config(), username="lib1", email="lib1@example.com", password="secret1")
+        user = await create_user(db, get_config(), username="lib1", email="lib1@example.com", password="Secret1!a")
         user.approval_status = "pending"
         user.approved_at = None
         await db.commit()
@@ -365,7 +365,7 @@ async def test_set_user_approval_commit_false_rollback_sends_no_mail(api):
 
     api["config"].notice_mailer = notice_mailer
     async with api["sessions"]() as db:
-        user = await create_user(db, get_config(), username="mailroll", email="mailroll@example.com", password="secret1")
+        user = await create_user(db, get_config(), username="mailroll", email="mailroll@example.com", password="Secret1!a")
         user.approval_status = "pending"
         user.approved_at = None
         await db.commit()
@@ -499,7 +499,7 @@ async def test_login_user_tokens_and_me_split_rejected_reason(api):
         await db.commit()
         await db.refresh(row)
         with pytest.raises(AccountError) as exc:
-            await login_user_tokens(db, get_config(), username="tokrej", password="secret1")
+            await login_user_tokens(db, get_config(), username="tokrej", password="Secret1!a")
         assert exc.value.kit_code == "ACCOUNT_REJECTED"
         assert exc.value.kit_params["reason"] == "资质不足"
     me = await api["client"].get("/api/auth/me", headers=bearer(tokens))

@@ -44,9 +44,12 @@ from account_kit.config import AccountKitConfig, SmtpConfig
 | `api_prefix` | `str` | `"/api/auth"` | 公共与用户端接口路由前缀 |
 | `admin_prefix` | `str` | `"/api/admin/account"` | 管理员端接口路由前缀 |
 | `brand_name` | `str` | `"Account"` | 应用/产品品牌名称，用于邮件展示及 TOTP 发行者标识 |
-| `password_min_length` | `int` | `6` | 密码最小字符长度限制 |
-| `forbid_admin_like_usernames` | `bool` | `False` | 是否禁止注册包含 `admin` 等敏感字样的用户名 |
-| `reserved_usernames` | `Tuple[str, ...]` | `()` | 系统保留不可注册的用户名列表元组 |
+| `password_min_length` | `int` | `8` | 密码最小字符长度限制（0.8.0 起默认 8） |
+| `password_require_letter` | `bool` | `True` | 新密码须含 ASCII 字母 `[A-Za-z]`（可关；不强制大小写混合） |
+| `password_require_digit` | `bool` | `True` | 新密码须含数字 `[0-9]`（可关） |
+| `password_require_special` | `bool` | `True` | 新密码须含 ASCII 标点（Python `string.punctuation`，不含空格；可关） |
+| `forbid_admin_like_usernames` | `bool` | `False` | 是否禁止注册含 `admin` / `root` 等敏感字样的用户名（子串 + 去分隔符 compact；`system` 不做子串）。用户名本身 3–50 字符，`^[A-Za-z0-9][A-Za-z0-9._-]*$` |
+| `reserved_usernames` | `Tuple[str, ...]` | `()` | 系统保留不可注册的用户名列表元组（整词、大小写不敏感） |
 | `require_approval` | `bool` | `False` | **一个开关**同时管邮箱注册、SSO **创建新号**、微信注册。绑定已有账号只看目标号自己的 `approval_status`。关掉不批量放行已有 pending。管理员手工建号始终 approved |
 | `approval_reason_max` | `int` | `500` | 专用审批接口拒绝原因最大字数 |
 | `approval_emails_enabled` | `bool` | `True` | 是否发送通过 / 拒绝 / 管理员待审邮件 |
@@ -175,7 +178,8 @@ from account_kit.config import AccountKitConfig, SmtpConfig
 | 已有同用户名管理员 | 幂等，不改密；`reset_password=True` 时才改密 |
 | 已有另一名管理员 | 抛 `AdminSetupError`（`ADMIN_ALREADY_EXISTS`） |
 | 用户名或邮箱属于非管理员 | 抛 `ADMIN_USERNAME_TAKEN` / `ADMIN_EMAIL_TAKEN`，不接管 |
-| 密码短于 `admin_password_min_length`（`None` 则继承 `password_min_length`） | `PASSWORD_TOO_SHORT` |
+| 密码短于 `admin_password_min_length`（`None` 则继承 `password_min_length`） | `PASSWORD_TOO_SHORT`（文案带 `{min}`） |
+| 密码缺字母 / 数字 / 特殊字符（对应开关仍开时） | `PASSWORD_TOO_WEAK` |
 
 数据库有部分唯一索引 `auth.uq_users_single_admin`（`WHERE is_admin = true`）。升级行为见 [upgrade.md](upgrade.md)。
 
@@ -202,7 +206,7 @@ from account_kit.config import AccountKitConfig, SmtpConfig
 | `admin_ip_allowlist` | `()` | 空=关；非空则 `require_admin` 校验 `client_ip`，否则 403 `ADMIN_IP_FORBIDDEN` |
 | `admin_access_token_expire_minutes` | `None` | `None` 继承 `access_token_expire_minutes`（1440） |
 | `admin_refresh_disabled` | `False` | `True` 时管理员登录不发 refresh |
-| `admin_password_min_length` | `None` | `None` 继承 `password_min_length`（6）。建议宿主设 12 |
+| `admin_password_min_length` | `None` | `None` 继承 `password_min_length`（8）。建议宿主设 12 |
 | `audit_admin_login` | `True` | `login_success` / `login_failed` 的 meta 含 `is_admin` |
 
 其它行为（无单独开关）：

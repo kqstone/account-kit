@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 0.8.0（2026-11-28）
+
+用户名字符集、密码复杂度默认开启，以及弱密登录标记待改密。
+
+**破坏性 / 行为变化**
+
+- `password_min_length` 默认 **6→8**。新密码默认须同时含字母、数字、ASCII 标点（不含空格；不强制大小写混合）。可关：`password_require_letter` / `password_require_digit` / `password_require_special`。
+- 过短 `PASSWORD_TOO_SHORT`（文案带 `{min}`）；缺类新码 `PASSWORD_TOO_WEAK`；超长仍 `PASSWORD_TOO_LONG`。长度先于复杂度。
+- 用户名长度 **3–50**，字符集 `^[A-Za-z0-9][A-Za-z0-9._-]*$`。过短/过长/非法字符均 `USERNAME_INVALID`。
+- `forbid_admin_like_usernames` 默认仍 False。为 True 时在现有 `ADMIN_LIKE` 上增加 compact 匹配，并拦 `root` 去分隔符子串（会误伤 `groot` / `rooter`）。`system` 不做 kit 子串。
+- `create_user` 在 `password_set=True` 时走 `assert_password`。占位随机密码（`password_set=False`）不检。
+- `auth.users.password_must_change`。密码登录成功且明文不合规则置 true；改密 / 重置 / 设置成功置 false。`GET /me` 返回该字段，不写入 JWT。第一版不锁 API。SSO / 微信 / `password_set=false` 不标。
+- 已有不合规用户名不改名、不踢登录。已有管理员启动遇弱密环境变量不改密、不退出；新建管理员弱密 `ensure_admin` 失败。
+
+迁移：`sql/upgrade_0_8_0.sql` / `upgrade_sql("0.8.0")`；`ensure_schema` / `init_db` 幂等。老行全是 false。
+
+套件 UI（Vue / React 同等）：
+
+- `PasswordForm` 展示默认规则说明（最短 8 位，须同时含字母、数字、ASCII 特殊字符）。注册 / 重置表单同样展示。
+- 导出 `passwordMustChange` 文案（`resolveProfileLabels` / `passwordMustChangeMessage`），供顶栏 / 模态：「当前密码不符合安全要求，请修改后再继续」。
+- `RegisterForm` / `ResetPasswordForm` / `PasswordForm` 提交前预检用户名字符集与长度、密码复杂度；文案对齐 `USERNAME_INVALID` / `PASSWORD_TOO_SHORT`（带 `{min}`）/ `PASSWORD_TOO_WEAK`。
+- 登录页不预检弱密码。确认密码不一致仍只在 `PasswordForm`。
+- `AccountUser.password_must_change`；错误码表补 `PASSWORD_TOO_WEAK`，`PASSWORD_TOO_SHORT` 带 `{min}`。
+
 ## 0.7.1
 
 发码反馈与同用途重发间隔。无数据库迁移。

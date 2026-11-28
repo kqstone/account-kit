@@ -4,7 +4,16 @@ import { CodeInputRow } from "./authShell"
 import { useAccountI18n, useKitLocale } from "./i18n"
 import { resolveFormLabels, type FormLabels } from "./labels"
 import { useSendCode } from "./sendCode"
-import { formatError, interpolate, textOf, type DeepPartial } from "./utils"
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  formatError,
+  formatPolicyIssue,
+  interpolate,
+  passwordPolicyIssue,
+  textOf,
+  usernamePolicyIssue,
+  type DeepPartial,
+} from "./utils"
 
 function field(label: string, input: ReturnType<typeof h>) {
   return h("label", [label, input])
@@ -231,6 +240,16 @@ export const RegisterForm = defineComponent({
 
     async function submit() {
       error.value = ""
+      const usernameIssue = usernamePolicyIssue(username.value)
+      if (usernameIssue) {
+        error.value = formatPolicyIssue(usernameIssue, L.value, locale.value)
+        return
+      }
+      const passwordIssue = passwordPolicyIssue(password.value)
+      if (passwordIssue) {
+        error.value = formatPolicyIssue(passwordIssue, L.value, locale.value)
+        return
+      }
       busy.value = true
       try {
         if (props.beforeSubmit) {
@@ -272,6 +291,7 @@ export const RegisterForm = defineComponent({
           field(L.value.username, h("input", { value: username.value, autocomplete: "username", onInput: (event: Event) => { username.value = textOf(event) } })),
           field(L.value.email, h("input", { type: "email", value: email.value, autocomplete: "email", onInput: (event: Event) => { email.value = textOf(event) } })),
           field(L.value.password, h("input", { type: "password", value: password.value, autocomplete: "new-password", onInput: (event: Event) => { password.value = textOf(event) } })),
+          h("p", { class: "ak-hint" }, interpolate(L.value.passwordRules, { min: DEFAULT_PASSWORD_MIN_LENGTH })),
           field(L.value.fullNameOptional, h("input", { value: fullName.value, autocomplete: "name", onInput: (event: Event) => { fullName.value = textOf(event) } })),
           field(L.value.institutionOptional, h("input", { value: institution.value, onInput: (event: Event) => { institution.value = textOf(event) } })),
           field(
@@ -334,6 +354,11 @@ export const ResetPasswordForm = defineComponent({
 
     async function submit() {
       error.value = ""
+      const passwordIssue = passwordPolicyIssue(password.value)
+      if (passwordIssue) {
+        error.value = formatPolicyIssue(passwordIssue, L.value, locale.value)
+        return
+      }
       busy.value = true
       try {
         await props.client.resetPassword(email.value.trim(), code.value.trim(), password.value)
@@ -359,6 +384,7 @@ export const ResetPasswordForm = defineComponent({
           field(L.value.email, h("input", { type: "email", value: email.value, autocomplete: "email", onInput: (event: Event) => { email.value = textOf(event) } })),
           h(CodeInputRow, { label: L.value.code, modelValue: code.value, maxlength: 6, inputmode: "numeric", autocomplete: "one-time-code", buttonText: send.buttonText(L.value, L.value.sendCode, email.value), buttonDisabled: send.buttonDisabled(email.value), "onUpdate:modelValue": (v: string) => { code.value = v }, onButtonClick: () => void sendCode() }),
           field(L.value.newPassword, h("input", { type: "password", value: password.value, autocomplete: "new-password", onInput: (event: Event) => { password.value = textOf(event) } })),
+          h("p", { class: "ak-hint" }, interpolate(L.value.passwordRules, { min: DEFAULT_PASSWORD_MIN_LENGTH })),
           send.info.value ? h("p", { class: "ak-success" }, send.info.value) : null,
           error.value || send.error.value ? h("p", { class: "ak-error" }, error.value || send.error.value) : null,
           h("button", { type: "submit", disabled: busy.value }, busy.value ? L.value.submitting : L.value.resetPassword),

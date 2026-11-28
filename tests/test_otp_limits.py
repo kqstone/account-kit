@@ -30,7 +30,7 @@ async def test_wrong_code_attempts_invalidate_code(api):
     # The right code no longer works: it was invalidated.
     res = await client.post(
         "/api/auth/register",
-        json={"username": "cap", "email": "cap@example.com", "password": "secret1", "code": code},
+        json={"username": "cap", "email": "cap@example.com", "password": "Secret1!a", "code": code},
     )
     assert res.status_code == 400
     assert res.json()["detail"] == "验证码错误或已失效"
@@ -51,20 +51,20 @@ async def test_correct_code_resets_wrong_counter(api):
         await client.post("/api/auth/verify-code", json={"email": "ok@example.com", "purpose": "register", "code": wrong})
     # Two more wrong after a success: still below the cap of 3.
     created = await client.post(
-        "/api/auth/register", json={"username": "okuser", "email": "ok@example.com", "password": "secret1", "code": code}
+        "/api/auth/register", json={"username": "okuser", "email": "ok@example.com", "password": "Secret1!a", "code": code}
     )
     assert created.status_code == 200, created.text
 
 
 async def test_reset_password_wrong_attempts(api):
-    await approved_user(api, "rp", login=False)
+    await approved_user(api, "rpw", login=False)
     client = api["client"]
-    await _send(api, "rp@example.com", "reset_password")
+    await _send(api, "rpw@example.com", "reset_password")
     code = api["sent"][-1]["code"]
     wrong = "000000" if code != "000000" else "111111"
     for _ in range(5):
-        await client.post("/api/auth/reset-password", json={"email": "rp@example.com", "code": wrong, "new_password": "secret9"})
-    res = await client.post("/api/auth/reset-password", json={"email": "rp@example.com", "code": code, "new_password": "secret9"})
+        await client.post("/api/auth/reset-password", json={"email": "rpw@example.com", "code": wrong, "new_password": "Secret9!i"})
+    res = await client.post("/api/auth/reset-password", json={"email": "rpw@example.com", "code": code, "new_password": "Secret9!i"})
     assert res.status_code == 400
 
 
@@ -135,7 +135,7 @@ async def test_change_password_email_code_required_detail(api):
     _user, body = await approved_user(api, "cpw")
     api["config"].change_password_require_email_code = True
     res = await api["client"].post(
-        "/api/auth/change-password", json={"old_password": "secret1", "new_password": "secret2"}, headers=bearer(body)
+        "/api/auth/change-password", json={"old_password": "Secret1!a", "new_password": "Secret2!b"}, headers=bearer(body)
     )
     assert res.status_code == 400
     assert res.json()["detail"]["code"] == "EMAIL_CODE_REQUIRED"

@@ -53,3 +53,36 @@ describe("send-code helpers", () => {
     expect(retryAfterFromError(err("RATE_LIMITED", {}, 429))).toBe(120)
   })
 })
+
+describe("username / password policy", () => {
+  it("usernamePolicyIssue matches charset and 3–50 length", async () => {
+    const { usernamePolicyIssue } = await import("./utils")
+    expect(usernamePolicyIssue("")).toEqual({ code: "USERNAME_INVALID" })
+    expect(usernamePolicyIssue("ab")).toEqual({ code: "USERNAME_INVALID" })
+    expect(usernamePolicyIssue("用户")).toEqual({ code: "USERNAME_INVALID" })
+    expect(usernamePolicyIssue("a b")).toEqual({ code: "USERNAME_INVALID" })
+    expect(usernamePolicyIssue("alice_01")).toBeNull()
+    expect(usernamePolicyIssue("a".repeat(51))).toEqual({ code: "USERNAME_INVALID" })
+  })
+
+  it("passwordPolicyIssue matches default min 8 then complexity", async () => {
+    const { passwordPolicyIssue, formatPolicyIssue } = await import("./utils")
+    expect(passwordPolicyIssue("secret1")?.code).toBe("PASSWORD_TOO_SHORT")
+    expect(formatPolicyIssue(passwordPolicyIssue("secret1")!)).toBe("密码过短，至少 8 位")
+    expect(passwordPolicyIssue("abcdefgh")?.code).toBe("PASSWORD_TOO_WEAK")
+    expect(passwordPolicyIssue("abcd1234")?.code).toBe("PASSWORD_TOO_WEAK")
+    expect(passwordPolicyIssue("abcd123!")).toBeNull()
+    expect(passwordPolicyIssue("Abcd123!")).toBeNull()
+  })
+
+  it("formatError interpolates PASSWORD_TOO_SHORT min and PASSWORD_TOO_WEAK", () => {
+    expect(formatError(err("PASSWORD_TOO_SHORT", { min: 8 }, 400))).toBe("密码过短，至少 8 位")
+    expect(formatError(err("PASSWORD_TOO_SHORT", { min: 12 }, 400), null, "en")).toBe(
+      "Password is too short (minimum 12 characters)",
+    )
+    expect(formatError(err("PASSWORD_TOO_WEAK", {}, 400))).toBe("密码强度不足，须同时包含字母、数字和特殊字符")
+    expect(formatError(err("PASSWORD_TOO_WEAK", {}, 400), null, "en")).toBe(
+      "Password is too weak; it must include a letter, a digit, and a special character",
+    )
+  })
+})

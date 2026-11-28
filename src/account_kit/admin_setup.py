@@ -43,6 +43,9 @@ def _resolve_config(config: Optional[AccountKitConfig]) -> AccountKitConfig:
 def _password_or_raise(config: AccountKitConfig, password: str) -> None:
     try:
         assert_password(config, password, admin=True)
+    except AccountError as exc:
+        message = exc.detail if isinstance(exc.detail, str) else t(exc.kit_code, exc.kit_params)
+        raise AdminSetupError(exc.kit_code, message=message) from exc
     except Exception as exc:
         code = error_code_of(exc) or "PASSWORD_TOO_SHORT"
         raise AdminSetupError(code) from exc
@@ -64,7 +67,7 @@ async def ensure_admin(
     non-admin (no takeover).
     """
     cfg = _resolve_config(config)
-    name = assert_username(cfg, username)
+    name = (username or "").strip()
     email_n = normalize_email(email)
 
     admins = list((await db.execute(select(User).where(User.is_admin.is_(True)))).scalars().all())
@@ -78,9 +81,13 @@ async def ensure_admin(
         if reset_password:
             _password_or_raise(cfg, password)
             admin.hashed_password = hash_password(password)
+            admin.password_set = True
+            admin.password_must_change = False
             await db.commit()
             await db.refresh(admin)
         return admin
+
+    name = assert_username(cfg, username)
 
     by_name = await get_user_by_username(db, name)
     if by_name is not None:
