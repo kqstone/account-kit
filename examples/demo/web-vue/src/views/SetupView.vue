@@ -304,7 +304,7 @@ async function handleInit() {
     !/\d/.test(pwd) ||
     !/[^A-Za-z0-9]/.test(pwd)
   ) {
-    globalError.value = tt.value.errAdminPasswordMin6
+    globalError.value = tt.value.errAdminPasswordRule
     return
   }
   submitting.value = true

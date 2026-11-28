@@ -377,7 +377,7 @@ export const SetupPage: React.FC = () => {
                   : submitError.type === 'admin'
                   ? t.errFillAdminInfo
                   : submitError.type === 'pwd'
-                  ? t.errAdminPasswordMin6
+                  ? t.errAdminPasswordRule
                   : t.setupInitFailed)}
             </div>
           )}
