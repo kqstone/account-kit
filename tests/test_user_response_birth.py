@@ -56,7 +56,7 @@ async def test_patch_me_birth_year_month_then_get_me(api):
         row.approval_status = "approved"
         await db.commit()
     client = api["client"]
-    logged = await client.post("/api/auth/login", data={"username": "birthapi", "password": "secret1"})
+    logged = await client.post("/api/auth/login", data={"username": "birthapi", "password": "Secret1!a"})
     assert logged.status_code == 200, logged.text
     headers = {"Authorization": f"Bearer {logged.json()['access_token']}"}
 

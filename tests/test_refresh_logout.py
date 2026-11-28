@@ -8,12 +8,12 @@ from account_kit.models import User
 from tests.helpers import approved_user, audit_events, bearer
 
 
-async def _login(api, username, password="secret1", **extra):
+async def _login(api, username, password="Secret1!a", **extra):
     return await api["client"].post("/api/auth/login", data={"username": username, "password": password, **extra})
 
 
 async def test_refresh_off_by_default(api):
-    _u, body = await approved_user(api, "r0")
+    _u, body = await approved_user(api, "rr0")
     assert set(body) == {"access_token", "token_type"}
     res = await api["client"].post("/api/auth/refresh", json={"refresh_token": "x"})
     assert res.status_code == 404
@@ -21,7 +21,7 @@ async def test_refresh_off_by_default(api):
 
 async def test_refresh_rotation_and_reuse_detection(api):
     api["config"].refresh_token_enabled = True
-    user, body = await approved_user(api, "r1")
+    user, body = await approved_user(api, "rr1")
     assert body["refresh_token"] and body["refresh_expires_in"] == 30 * 86400
     client = api["client"]
     first = body["refresh_token"]
@@ -47,8 +47,8 @@ async def test_refresh_rotation_and_reuse_detection(api):
 
 async def test_refresh_respects_single_device(api):
     api["config"].refresh_token_enabled = True
-    _u, body = await approved_user(api, "r2")
-    other = await _login(api, "r2", force="true", device_name="phone")
+    _u, body = await approved_user(api, "rr2")
+    other = await _login(api, "rr2", force="true", device_name="phone")
     assert other.status_code == 200
     res = await api["client"].post("/api/auth/refresh", json={"refresh_token": body["refresh_token"]})
     assert res.status_code == 401
@@ -59,15 +59,15 @@ async def test_refresh_respects_single_device(api):
 async def test_refresh_revoked_on_password_change_and_disable(api):
     config = api["config"]
     config.refresh_token_enabled = True
-    user, body = await approved_user(api, "r3")
+    user, body = await approved_user(api, "rr3")
     client = api["client"]
     changed = await client.post(
-        "/api/auth/change-password", json={"old_password": "secret1", "new_password": "secret2"}, headers=bearer(body)
+        "/api/auth/change-password", json={"old_password": "Secret1!a", "new_password": "Secret2!b"}, headers=bearer(body)
     )
     assert changed.status_code == 200
     res = await client.post("/api/auth/refresh", json={"refresh_token": body["refresh_token"]})
     assert res.status_code == 401
-    fresh = (await _login(api, "r3", "secret2", force="true")).json()
+    fresh = (await _login(api, "rr3", "Secret2!b", force="true")).json()
     async with api["sessions"]() as db:
         row = await db.get(User, user["id"])
         row.is_active = False
@@ -79,12 +79,12 @@ async def test_refresh_revoked_on_password_change_and_disable(api):
 async def test_refresh_issued_by_2fa_login_and_revoked_by_admin(api):
     config = api["config"]
     config.refresh_token_enabled = True
-    user, body = await approved_user(api, "r4")
+    user, body = await approved_user(api, "rr4")
     client = api["client"]
-    setup = await client.post("/api/auth/2fa/setup", json={"password": "secret1"}, headers=bearer(body))
+    setup = await client.post("/api/auth/2fa/setup", json={"password": "Secret1!a"}, headers=bearer(body))
     totp = pyotp.TOTP(setup.json()["secret"])
     assert (await client.post("/api/auth/2fa/enable", json={"code": totp.now()}, headers=bearer(body))).status_code == 200
-    challenge = (await _login(api, "r4", force="true")).json()["detail"]["challenge_token"]
+    challenge = (await _login(api, "rr4", force="true")).json()["detail"]["challenge_token"]
     import time
 
     code = totp.at(time.time() + 30)

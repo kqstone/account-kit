@@ -11,7 +11,7 @@ async def _approved_headers(api, email="role@example.com", username="roleuser"):
         if await db.get(Role, "doctor") is None:
             db.add(Role(code="doctor", name="医生", sort_order=1, allow_register=True))
         await db.commit()
-    logged = await api["client"].post("/api/auth/login", data={"username": username, "password": "secret1"})
+    logged = await api["client"].post("/api/auth/login", data={"username": username, "password": "Secret1!a"})
     assert logged.status_code == 200, logged.text
     return user, {"Authorization": f"Bearer {logged.json()['access_token']}"}
 

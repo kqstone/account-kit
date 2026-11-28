@@ -12,7 +12,7 @@ async def _register(api, email="user@example.com", username="alice", role=None):
     body = {
         "username": username,
         "email": email,
-        "password": "secret1",
+        "password": "Secret1!a",
         "code": code,
         "full_name": "Alice",
     }
@@ -30,7 +30,7 @@ async def test_register_login_and_approval(api):
     assert user["approval_status"] == "pending"
     assert user["tier"] == "free"
 
-    blocked = await api["client"].post("/api/auth/login", data={"username": "alice", "password": "secret1"})
+    blocked = await api["client"].post("/api/auth/login", data={"username": "alice", "password": "Secret1!a"})
     assert blocked.status_code == 403
 
     async with api["sessions"]() as db:
@@ -39,7 +39,7 @@ async def test_register_login_and_approval(api):
         row.is_admin = True
         await db.commit()
 
-    logged = await api["client"].post("/api/auth/login", data={"username": "alice", "password": "secret1"})
+    logged = await api["client"].post("/api/auth/login", data={"username": "alice", "password": "Secret1!a"})
     assert logged.status_code == 200, logged.text
     token = logged.json()["access_token"]
     me = await api["client"].get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
@@ -55,7 +55,7 @@ async def test_admin_is_a_flag_not_a_role(api):
         row.approval_status = "approved"
         row.is_admin = True
         await db.commit()
-    logged = await api["client"].post("/api/auth/login", data={"username": "alice", "password": "secret1"})
+    logged = await api["client"].post("/api/auth/login", data={"username": "alice", "password": "Secret1!a"})
     headers = {"Authorization": f"Bearer {logged.json()['access_token']}"}
 
     rejected = await api["client"].post(
@@ -107,18 +107,18 @@ async def test_single_device_session(api):
         await db.commit()
     first = await api["client"].post(
         "/api/auth/login",
-        data={"username": "bob", "password": "secret1", "device_name": "pc"},
+        data={"username": "bob", "password": "Secret1!a", "device_name": "pc"},
     )
     assert first.status_code == 200, first.text
     second = await api["client"].post(
         "/api/auth/login",
-        data={"username": "bob", "password": "secret1", "device_name": "phone"},
+        data={"username": "bob", "password": "Secret1!a", "device_name": "phone"},
     )
     assert second.status_code == 409
     assert second.json()["detail"]["code"] == "ALREADY_LOGGED_IN"
     forced = await api["client"].post(
         "/api/auth/login",
-        data={"username": "bob", "password": "secret1", "force": "true", "device_name": "phone"},
+        data={"username": "bob", "password": "Secret1!a", "force": "true", "device_name": "phone"},
     )
     assert forced.status_code == 200, forced.text
     stale = await api["client"].get(

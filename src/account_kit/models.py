@@ -69,6 +69,8 @@ class User(Base):
     # False for accounts created without a user-known password (e.g. SSO auto-provisioning).
     # Such users "set" a password with an email code instead of the old password (0.5.1).
     password_set = Column(Boolean, nullable=False, default=True, server_default="true")
+    # Set on password login when the plaintext fails the current policy. Soft prompt only (0.8.0).
+    password_must_change = Column(Boolean, nullable=False, default=False, server_default="false")
     # pending | approved | rejected
     approval_status = Column(String(20), nullable=False, default="approved", server_default="approved")
     approved_at = Column(DateTime(timezone=True), nullable=True)

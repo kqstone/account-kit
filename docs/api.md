@@ -255,7 +255,7 @@
   {
     "username": "johndoe",
     "email": "john@example.com",
-    "password": "strongpassword",
+    "password": "Abcd123!",
     "code": "123456",
     "role": "user",
     "full_name": "John Doe",
@@ -264,6 +264,8 @@
     "birth_year_month": "1995-06"
   }
   ```
+- **用户名（0.8.0）**: 3–50 字符，字母或数字开头，仅允许 `.` `_` `-`。失败 `USERNAME_INVALID`。保留词整词、大小写不敏感 → `USERNAME_RESERVED`。`forbid_admin_like_usernames` 为 True 时 admin 系子串（含 compact）与 `root` 去分隔符子串 → `USERNAME_ADMIN_LIKE`。
+- **密码（0.8.0）**: 默认最短 8，最长 72 字节；须含字母、数字、ASCII 标点。过短 `PASSWORD_TOO_SHORT`（`params.min`），缺类 `PASSWORD_TOO_WEAK`，超长 `PASSWORD_TOO_LONG`。
 - **响应 (200 OK)**: 返回注册成功的用户信息。若 `require_approval=True`，用户初始状态为 `approval_status="pending"`，需审批后才可登录。
 
 ---
@@ -280,14 +282,14 @@
 ### 查询当前用户信息 `GET {api_prefix}/me`
 
 - **认证**: 需要登录 Bearer Token
-- **响应 (200 OK)**: 返回当前用户的完整 Profile 信息。0.5.1 起含 `password_set`（布尔）：`false` 表示账号没有用户已知的密码（如 SSO 自动建号），前端应显示「设置密码」。
+- **响应 (200 OK)**: 返回当前用户的完整 Profile 信息。0.5.1 起含 `password_set`（布尔）：`false` 表示账号没有用户已知的密码（如 SSO 自动建号），前端应显示「设置密码」。0.8.0 起含 `password_must_change`（布尔）：密码登录时明文不合当前策略则置 `true`，改密 / 重置 / 设置密码成功后置 `false`。不写入 JWT。第一版只做软提示，不锁其它 API。SSO / 微信登录以及 `password_set=false` 不标记。
 
 ---
 
 ### 修改个人资料 `PATCH {api_prefix}/me`
 
 - **认证**: 需要登录 Bearer Token
-- **请求体**: 支持更新用户名、昵称、性别、机构、新密码、新邮箱等。
+- **请求体**: 支持更新用户名、昵称、性别、机构、新密码、新邮箱等。仅当用户名改成另一个值时才按 0.8.0 规则校验新用户名；只改资料不改名不受影响。新密码走同一套 `assert_password`，成功后 `password_must_change=false`。
 - **关于邮箱修改策略 (`profile_email_change`)**:
   - `"verify"` (默认): 若请求体中包含 `email`，必须同时传入 `email_code`（由 `/me/email/send-code` 发送至新邮箱）及 `current_password`，否则返回 `400 EMAIL_VERIFICATION_REQUIRED`。
   - `"reject"`: 禁止在 PATCH 接口修改邮箱，返回 `400 EMAIL_CHANGE_VIA_ENDPOINT`，强制客户端使用专门的 `/me/email` 流程。
@@ -440,12 +442,13 @@ kit 抛出的 `AccountError` 在 `detail` 之外增加顶层 `code`（有插值�
 | `CAPTCHA_REQUIRED` | 428 | dict | `captcha_required` | 需要图形验证码 | Captcha required |
 | `CAPTCHA_INVALID` | 400 | dict | `captcha_required` | 图形验证码错误或已失效 | Captcha is wrong or expired |
 | `CAPTCHA_DEPENDENCY_MISSING` | 501 | string | | 图形验证码需要 Pillow：`pip install "account-kit[captcha]"` | Image captcha needs Pillow: … |
-| `USERNAME_INVALID` | 400 | string | | 用户名无效 | Invalid username |
-| `USERNAME_RESERVED` | 400 | string | | 用户名不可用 | This username is not available |
-| `USERNAME_ADMIN_LIKE` | 400 | string | | 用户名不能包含管理员相关字符 | Username must not contain admin-related words |
+| `USERNAME_INVALID` | 400 | string | 过短（<3）、过长（>50）或字符集非法 | 用户名无效 | Invalid username |
+| `USERNAME_RESERVED` | 400 | string | 整词、大小写不敏感 | 用户名不可用 | This username is not available |
+| `USERNAME_ADMIN_LIKE` | 400 | string | `forbid_admin_like_usernames`；含 compact `root` | 用户名不能包含管理员相关字符 | Username must not contain admin-related words |
 | `USERNAME_TAKEN` | 400 | string | | 该用户名已注册 | Username already registered |
-| `PASSWORD_TOO_SHORT` | 400 | string / dict | setup 路径为 dict | 密码过短 | Password is too short |
-| `PASSWORD_TOO_LONG` | 400 | string | | 密码过长 | Password is too long |
+| `PASSWORD_TOO_SHORT` | 400 | string / dict | `params.min`；setup 路径为 dict | 密码过短，至少 {min} 位 | Password is too short (minimum {min} characters) |
+| `PASSWORD_TOO_LONG` | 400 | string | 先检长度再检复杂度 | 密码过长 | Password is too long |
+| `PASSWORD_TOO_WEAK` | 400 | string | 缺字母 / 数字 / ASCII 标点 | 密码强度不足，须同时包含字母、数字和特殊字符 | Password is too weak; it must include a letter, a digit, and a special character |
 | `PASSWORD_INCORRECT` | 400 | string | | 当前密码错误 | Current password is incorrect |
 | `OLD_PASSWORD_INCORRECT` | 400 | string | | 旧密码错误 | Current password is incorrect |
 | `PASSWORD_SET_EMAIL_REQUIRED` | 400 | string | 0.5.1 | 账号未绑定邮箱，无法设置密码 | This account has no email address, so a password cannot be set |

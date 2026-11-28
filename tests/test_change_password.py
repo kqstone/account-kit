@@ -7,7 +7,7 @@ from account_kit.models import TrustedDevice, User
 from tests.test_auth import _register
 
 
-async def _approved_headers(api, email="pw@example.com", username="pwuser", password="secret1"):
+async def _approved_headers(api, email="pw@example.com", username="pwuser", password="Secret1!a"):
     user = await _register(api, email=email, username=username)
     async with api["sessions"]() as db:
         row = await db.get(User, user["id"])
@@ -23,7 +23,7 @@ async def test_change_password_without_email_code(api):
     client = api["client"]
     changed = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=headers,
     )
     assert changed.status_code == 200, changed.text
@@ -32,9 +32,9 @@ async def test_change_password_without_email_code(api):
     stale = await client.get("/api/auth/me", headers=headers)
     assert stale.status_code == 401
 
-    old = await client.post("/api/auth/login", data={"username": "pwuser", "password": "secret1", "force": "true"})
+    old = await client.post("/api/auth/login", data={"username": "pwuser", "password": "Secret1!a", "force": "true"})
     assert old.status_code == 401
-    fresh = await client.post("/api/auth/login", data={"username": "pwuser", "password": "secret2", "force": "true"})
+    fresh = await client.post("/api/auth/login", data={"username": "pwuser", "password": "Secret2!b", "force": "true"})
     assert fresh.status_code == 200, fresh.text
     me = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {fresh.json()['access_token']}"})
     assert me.status_code == 200
@@ -45,7 +45,7 @@ async def test_change_password_rejects_wrong_old_password(api):
     _, headers = await _approved_headers(api, email="wrong@example.com", username="wrongpw")
     bad = await api["client"].post(
         "/api/auth/change-password",
-        json={"old_password": "nope", "new_password": "secret2"},
+        json={"old_password": "nope", "new_password": "Secret2!b"},
         headers=headers,
     )
     assert bad.status_code == 400
@@ -59,14 +59,14 @@ async def test_change_password_revokes_trusted_devices(api):
         row.approval_status = "approved"
         await db.commit()
     client = api["client"]
-    logged = await client.post("/api/auth/login", data={"username": "mfapw", "password": "secret1"})
+    logged = await client.post("/api/auth/login", data={"username": "mfapw", "password": "Secret1!a"})
     headers = {"Authorization": f"Bearer {logged.json()['access_token']}"}
-    setup = await client.post("/api/auth/2fa/setup", json={"password": "secret1"}, headers=headers)
+    setup = await client.post("/api/auth/2fa/setup", json={"password": "Secret1!a"}, headers=headers)
     totp = pyotp.TOTP(setup.json()["secret"])
     enabled = await client.post("/api/auth/2fa/enable", json={"code": totp.at(time.time() - 30)}, headers=headers)
     assert enabled.status_code == 200, enabled.text
 
-    challenged = await client.post("/api/auth/login", data={"username": "mfapw", "password": "secret1"})
+    challenged = await client.post("/api/auth/login", data={"username": "mfapw", "password": "Secret1!a"})
     detail = challenged.json()["detail"]
     done = await client.post(
         "/api/auth/login/2fa",
@@ -85,7 +85,7 @@ async def test_change_password_revokes_trusted_devices(api):
 
     changed = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret9"},
+        json={"old_password": "Secret1!a", "new_password": "Secret9!i"},
         headers=session,
     )
     assert changed.status_code == 200, changed.text
@@ -103,7 +103,7 @@ async def test_change_password_revokes_trusted_devices(api):
         ).scalars().all()
         assert rows == []
 
-    again = await client.post("/api/auth/login", data={"username": "mfapw", "password": "secret9"})
+    again = await client.post("/api/auth/login", data={"username": "mfapw", "password": "Secret9!i"})
     assert again.status_code == 401
     assert again.json()["detail"]["code"] == "MFA_REQUIRED"
 
@@ -114,7 +114,7 @@ async def test_change_password_email_code_optional_flag(api):
     get_config().change_password_require_email_code = True
     missing = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=headers,
     )
     assert missing.status_code == 400
@@ -129,7 +129,7 @@ async def test_change_password_email_code_optional_flag(api):
     code = api["sent"][-1]["code"]
     ok = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2", "code": code},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b", "code": code},
         headers=headers,
     )
     assert ok.status_code == 200, ok.text
@@ -145,7 +145,7 @@ async def test_change_password_calls_hook(api):
     user, headers = await _approved_headers(api, email="hook@example.com", username="hookpw")
     res = await api["client"].post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=headers,
     )
     assert res.status_code == 200, res.text
@@ -157,7 +157,7 @@ async def test_patch_me_still_requires_email_code(api):
     client = api["client"]
     missing = await client.patch(
         "/api/auth/me",
-        json={"current_password": "secret1", "new_password": "secret2"},
+        json={"current_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=headers,
     )
     assert missing.status_code == 400
@@ -170,7 +170,7 @@ async def test_patch_me_still_requires_email_code(api):
     code = api["sent"][-1]["code"]
     ok = await client.patch(
         "/api/auth/me",
-        json={"current_password": "secret1", "new_password": "secret2", "code": code},
+        json={"current_password": "Secret1!a", "new_password": "Secret2!b", "code": code},
         headers=headers,
     )
     assert ok.status_code == 200, ok.text
@@ -203,7 +203,7 @@ async def test_set_password_requires_email_code_not_old_password(api):
     assert me.status_code == 200, me.text
     assert me.json()["password_set"] is False
 
-    missing = await client.post("/api/auth/change-password", json={"new_password": "secret2"}, headers=headers)
+    missing = await client.post("/api/auth/change-password", json={"new_password": "Secret2!b"}, headers=headers)
     assert missing.status_code == 400
     assert missing.json()["detail"]["code"] == "EMAIL_CODE_REQUIRED"
 
@@ -216,14 +216,14 @@ async def test_set_password_requires_email_code_not_old_password(api):
     code = api["sent"][-1]["code"]
     ok = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "whatever", "new_password": "secret2", "code": code},
+        json={"old_password": "whatever", "new_password": "Secret2!b", "code": code},
         headers=headers,
     )
     assert ok.status_code == 200, ok.text
     async with api["sessions"]() as db:
         row = await db.get(User, uid)
         assert row.password_set is True
-    fresh = await client.post("/api/auth/login", data={"username": "ssouser", "password": "secret2", "force": "true"})
+    fresh = await client.post("/api/auth/login", data={"username": "ssouser", "password": "Secret2!b", "force": "true"})
     assert fresh.status_code == 200, fresh.text
     me2 = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {fresh.json()['access_token']}"})
     assert me2.json()["password_set"] is True
@@ -231,7 +231,7 @@ async def test_set_password_requires_email_code_not_old_password(api):
     # Once set, the old password is required again.
     bad = await client.post(
         "/api/auth/change-password",
-        json={"old_password": "nope", "new_password": "secret3"},
+        json={"old_password": "nope", "new_password": "Secret3!c"},
         headers={"Authorization": f"Bearer {fresh.json()['access_token']}"},
     )
     assert bad.status_code == 400
@@ -244,7 +244,7 @@ async def test_reset_password_marks_password_set(api):
     assert sent.status_code == 200, sent.text
     code = api["sent"][-1]["code"]
     reset = await client.post(
-        "/api/auth/reset-password", json={"email": "rs@example.com", "code": code, "new_password": "secret5"}
+        "/api/auth/reset-password", json={"email": "rs@example.com", "code": code, "new_password": "Secret5!e"}
     )
     assert reset.status_code == 200, reset.text
     async with api["sessions"]() as db:
@@ -256,10 +256,10 @@ async def test_create_user_explicit_password_defaults_set(api):
     from account_kit.service import create_user
 
     async with api["sessions"]() as db:
-        user = await create_user(db, get_config(), username="hostmade", email="hm@example.com", password="secret1")
+        user = await create_user(db, get_config(), username="hostmade", email="hm@example.com", password="Secret1!a")
         assert user.password_set is True
         other = await create_user(
-            db, get_config(), username="hostmade2", email="hm2@example.com", password="secret1", password_set=False
+            db, get_config(), username="hostmade2", email="hm2@example.com", password="Secret1!a", password_set=False
         )
         assert other.password_set is False
 

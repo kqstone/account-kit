@@ -117,7 +117,11 @@ class AccountKitConfig:
     email_domain_restriction: bool = False
     allowed_email_domains: Tuple[str, ...] = ()
     brand_name: str = "Account"
-    password_min_length: int = 6
+    password_min_length: int = 8
+    # Classes required in new passwords. All default on; each can be turned off.
+    password_require_letter: bool = True
+    password_require_digit: bool = True
+    password_require_special: bool = True
     smtp: SmtpConfig = field(default_factory=SmtpConfig)
     # HMAC material for email codes and recovery codes. Falls back to jwt_secret.
     secret_key: str = ""

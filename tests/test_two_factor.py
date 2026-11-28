@@ -13,12 +13,12 @@ async def test_totp_login_challenge(api):
         row.approval_status = "approved"
         await db.commit()
     client = api["client"]
-    logged = await client.post("/api/auth/login", data={"username": "mfa", "password": "secret1"})
+    logged = await client.post("/api/auth/login", data={"username": "mfa", "password": "Secret1!a"})
     headers = {"Authorization": f"Bearer {logged.json()['access_token']}"}
 
     rejected = await client.post("/api/auth/2fa/setup", json={"password": "wrong-password"}, headers=headers)
     assert rejected.status_code == 400, rejected.text
-    setup = await client.post("/api/auth/2fa/setup", json={"password": "secret1"}, headers=headers)
+    setup = await client.post("/api/auth/2fa/setup", json={"password": "Secret1!a"}, headers=headers)
     assert setup.status_code == 200, setup.text
     secret = setup.json()["secret"]
     totp = pyotp.TOTP(secret)
@@ -36,13 +36,13 @@ async def test_totp_login_challenge(api):
 
     regenerated = await client.post(
         "/api/auth/2fa/recovery-codes/regenerate",
-        json={"password": "secret1", "recovery_code": recovery_codes[0], "code": None},
+        json={"password": "Secret1!a", "recovery_code": recovery_codes[0], "code": None},
         headers=headers,
     )
     assert regenerated.status_code == 200, regenerated.text
     assert len(regenerated.json()["recovery_codes"]) == 10
 
-    challenged = await client.post("/api/auth/login", data={"username": "mfa", "password": "secret1"})
+    challenged = await client.post("/api/auth/login", data={"username": "mfa", "password": "Secret1!a"})
     assert challenged.status_code == 401
     detail = challenged.json()["detail"]
     assert detail["code"] == "MFA_REQUIRED"

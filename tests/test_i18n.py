@@ -154,7 +154,7 @@ async def test_session_replaced_literal(api):
     _user, body = await approved_user(api, username="loc4")
     token = body["access_token"]
     await api["client"].post(
-        "/api/auth/login", data={"username": "loc4", "password": "secret1", "force": "true"}
+        "/api/auth/login", data={"username": "loc4", "password": "Secret1!a", "force": "true"}
     )
     me = await api["client"].get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 401
@@ -225,7 +225,7 @@ async def test_captcha_threshold_still_works_in_en(api):
     )
     assert second.json()["detail"]["captcha_required"] is True
     need = await api["client"].post(
-        "/api/auth/login", data={"username": "capen", "password": "secret1"}, headers=headers
+        "/api/auth/login", data={"username": "capen", "password": "Secret1!a"}, headers=headers
     )
     assert need.status_code == 428
     assert need.json()["code"] == "CAPTCHA_REQUIRED"
@@ -322,7 +322,7 @@ async def test_login_failed_audit_reason_uses_error_code(api):
         await db.commit()
     disabled = await api["client"].post(
         "/api/auth/login",
-        data={"username": "audr2", "password": "secret1"},
+        data={"username": "audr2", "password": "Secret1!a"},
         headers={"X-Locale": "zh-CN"},
     )
     assert disabled.status_code == 403

@@ -12,10 +12,10 @@ async def _mfa_user(api, username="mfa", email="mfa@example.com"):
         row.approval_status = "approved"
         await db.commit()
     client = api["client"]
-    logged = await client.post("/api/auth/login", data={"username": username, "password": "secret1"})
+    logged = await client.post("/api/auth/login", data={"username": username, "password": "Secret1!a"})
     assert logged.status_code == 200, logged.text
     headers = {"Authorization": f"Bearer {logged.json()['access_token']}"}
-    setup = await client.post("/api/auth/2fa/setup", json={"password": "secret1"}, headers=headers)
+    setup = await client.post("/api/auth/2fa/setup", json={"password": "Secret1!a"}, headers=headers)
     totp = pyotp.TOTP(setup.json()["secret"])
     enabled = await client.post("/api/auth/2fa/enable", json={"code": totp.now()}, headers=headers)
     assert enabled.status_code == 200, enabled.text
@@ -24,7 +24,7 @@ async def _mfa_user(api, username="mfa", email="mfa@example.com"):
 
 async def _challenge(api, username="mfa"):
     res = await api["client"].post(
-        "/api/auth/login", data={"username": username, "password": "secret1", "device_name": "phone"}
+        "/api/auth/login", data={"username": username, "password": "Secret1!a", "device_name": "phone"}
     )
     assert res.status_code == 401, res.text
     detail = res.json()["detail"]
@@ -105,7 +105,7 @@ async def test_email_fallback_login(api):
         "/api/auth/login",
         data={
             "username": "mfa",
-            "password": "secret1",
+            "password": "Secret1!a",
             "force": "true",
             "trusted_device_token": done.json()["trusted_device_token"],
         },
@@ -151,11 +151,11 @@ async def test_disable_with_email_code(api):
     mail = api["sent"][-1]
     assert mail["purpose"] == "disable_2fa"
     assert mail["language"] == "en"
-    bad = await client.post("/api/auth/2fa/disable", json={"password": "secret1", "email_code": "000000"}, headers=headers)
+    bad = await client.post("/api/auth/2fa/disable", json={"password": "Secret1!a", "email_code": "000000"}, headers=headers)
     assert bad.status_code == 400
     assert bad.json()["detail"]["code"] == "EMAIL_CODE_INVALID"
     ok = await client.post(
-        "/api/auth/2fa/disable", json={"password": "secret1", "email_code": mail["code"]}, headers=headers
+        "/api/auth/2fa/disable", json={"password": "Secret1!a", "email_code": mail["code"]}, headers=headers
     )
     assert ok.status_code == 200, ok.text
     assert ok.json() == {"enabled": False}
@@ -204,14 +204,14 @@ async def test_login_captcha_after_failures(api):
     }
     second = await login("bad-pass")
     assert second.json()["detail"]["captcha_required"] is True
-    need = await login("secret1")
+    need = await login("Secret1!a")
     assert need.status_code == 428
     assert need.json()["detail"] == {"code": "CAPTCHA_REQUIRED", "message": "需要图形验证码", "captcha_required": True}
-    wrong = await login("secret1", captcha_id="cid", captcha_code="XXXX")
+    wrong = await login("Secret1!a", captcha_id="cid", captcha_code="XXXX")
     assert wrong.status_code == 400
     assert wrong.json()["detail"]["code"] == "CAPTCHA_INVALID"
     # Username-keyed counter applies to other IPs too.
-    ok = await login("secret1", captcha_id="cid", captcha_code="ABCD")
+    ok = await login("Secret1!a", captcha_id="cid", captcha_code="ABCD")
     assert ok.status_code == 200, ok.text
     assert checked[-1] == ("cid", "ABCD")
     after = await login("bad-pass")

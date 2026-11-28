@@ -51,7 +51,7 @@ async def _issue(db, **kwargs):
     return await issue_bind_ticket(db, get_config(), claims=claims, **kwargs)
 
 
-async def _enable_totp(client, headers, password="secret1"):
+async def _enable_totp(client, headers, password="Secret1!a"):
     setup = await client.post("/api/auth/2fa/setup", json={"password": password}, headers=headers)
     assert setup.status_code == 200, setup.text
     secret = setup.json()["secret"]
@@ -211,7 +211,7 @@ async def test_verify_bind_target_dummy_hash_lockout_admin_and_codes(api):
     pending = await _register(api, email="btpend@example.com", username="btpend")
     with pytest.raises(AccountError) as pend:
         async with api["sessions"]() as db:
-            await verify_bind_target(db, get_config(), req, username="btpend", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btpend", password="Secret1!a")
     assert pend.value.kit_code == "ACCOUNT_PENDING"
 
     async with api["sessions"]() as db:
@@ -221,25 +221,25 @@ async def test_verify_bind_target_dummy_hash_lockout_admin_and_codes(api):
         await db.commit()
     with pytest.raises(AccountError) as rej:
         async with api["sessions"]() as db:
-            await verify_bind_target(db, get_config(), req, username="btpend", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btpend", password="Secret1!a")
     assert rej.value.kit_code == "ACCOUNT_REJECTED"
     assert rej.value.kit_params["reason"] == "材料不全"
 
     admin, _headers = await make_admin(api, "btadmin")
     with pytest.raises(AccountError) as forbidden:
         async with api["sessions"]() as db:
-            await verify_bind_target(db, get_config(), req, username="btadmin", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btadmin", password="Secret1!a")
     assert forbidden.value.kit_code == "SSO_ADMIN_FORBIDDEN"
     async with api["sessions"]() as db:
         allowed = await verify_bind_target(
-            db, get_config(), req, username="btadmin", password="secret1", forbid_admin=False
+            db, get_config(), req, username="btadmin", password="Secret1!a", forbid_admin=False
         )
         assert allowed.is_admin is True
         assert str(allowed.id) == str(admin["id"])
 
     user, _ = await approved_user(api, "btemail", email="Bind.Me@example.com", login=False)
     async with api["sessions"]() as db:
-        found = await verify_bind_target(db, get_config(), req, username="bind.me@example.com", password="secret1")
+        found = await verify_bind_target(db, get_config(), req, username="bind.me@example.com", password="Secret1!a")
         assert str(found.id) == str(user["id"])
 
 
@@ -250,7 +250,7 @@ async def test_verify_bind_target_mfa_does_not_consume_ticket(api):
     async with api["sessions"]() as db:
         raw, _ = await _issue(db)
         with pytest.raises(AccountError) as mfa:
-            await verify_bind_target(db, get_config(), req, username="btmfa", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btmfa", password="Secret1!a")
         assert mfa.value.kit_code == "MFA_REQUIRED"
         assert mfa.value.kit_extra.get("challenge_token")
         ticket, _ = await load_bind_ticket(db, raw, config=get_config())
@@ -261,7 +261,7 @@ async def test_verify_bind_target_mfa_does_not_consume_ticket(api):
         assert ticket.payload_cipher
         assert ticket.mfa_challenge_hash
         passed = await verify_bind_target(
-            db, get_config(), req, username="btmfa", password="secret1", code=totp.now()
+            db, get_config(), req, username="btmfa", password="Secret1!a", code=totp.now()
         )
         assert str(passed.id) == str(user["id"])
         still, _ = await load_bind_ticket(db, raw, config=get_config())
@@ -269,7 +269,7 @@ async def test_verify_bind_target_mfa_does_not_consume_ticket(api):
         await consume_bind_ticket(db, raw, config=get_config())
     async with api["sessions"]() as db:
         inline = await verify_bind_target(
-            db, get_config(), req, username="btmfa", password="secret1", recovery_code=recovery[0]
+            db, get_config(), req, username="btmfa", password="Secret1!a", recovery_code=recovery[0]
         )
         assert str(inline.id) == str(user["id"])
 
@@ -320,7 +320,7 @@ async def test_sso_bind_mfa_email_send_does_not_complete_via_login_2fa(api):
     async with api["sessions"]() as db:
         raw, _ = await _issue(db)
         with pytest.raises(AccountError) as mfa:
-            await verify_bind_target(db, get_config(), req, username="btmail", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btmail", password="Secret1!a")
         assert mfa.value.kit_code == "MFA_REQUIRED"
         challenge = str(mfa.value.kit_extra["challenge_token"])
         ticket, _ = await load_bind_ticket(db, raw, config=get_config())
@@ -345,7 +345,7 @@ async def test_sso_bind_mfa_email_send_does_not_complete_via_login_2fa(api):
         assert still.status == "issued"
         assert still.payload_cipher
         passed = await verify_bind_target(
-            db, get_config(), req, username="btmail", password="secret1", code=totp.now()
+            db, get_config(), req, username="btmail", password="Secret1!a", code=totp.now()
         )
         assert str(passed.id) == str(user["id"])
         await consume_bind_ticket(db, raw, config=get_config())
@@ -377,7 +377,7 @@ async def test_bind_mfa_challenge_passed_survives_conflict_then_discard(api):
     async with api["sessions"]() as db:
         raw, _ = await _issue(db)
         with pytest.raises(AccountError) as mfa:
-            await verify_bind_target(db, get_config(), req, username="btch1", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btch1", password="Secret1!a")
         assert mfa.value.kit_code == "MFA_REQUIRED"
         challenge = str(mfa.value.kit_extra["challenge_token"])
         ticket, _ = await load_bind_ticket(db, raw, config=get_config())
@@ -388,7 +388,7 @@ async def test_bind_mfa_challenge_passed_survives_conflict_then_discard(api):
             get_config(),
             req,
             username="btch1",
-            password="secret1",
+            password="Secret1!a",
             code=totp.now(),
             challenge_token=challenge,
             bind_ticket=ticket,
@@ -403,7 +403,7 @@ async def test_bind_mfa_challenge_passed_survives_conflict_then_discard(api):
             get_config(),
             req,
             username="btch1",
-            password="secret1",
+            password="Secret1!a",
             challenge_token=challenge,
             bind_ticket=ticket,
         )
@@ -424,7 +424,7 @@ async def test_bind_mfa_challenge_passed_survives_conflict_then_discard(api):
                 get_config(),
                 req,
                 username="btch1",
-                password="secret1",
+                password="Secret1!a",
                 challenge_token=challenge,
                 bind_ticket=fresh,
             )
@@ -443,7 +443,7 @@ async def test_bind_mfa_challenge_rejects_cross_user_ticket_purpose_expired(api)
         raw_a, _ = await _issue(db, claims=_claims(subject="sub-a"))
         raw_b, _ = await _issue(db, claims=_claims(subject="sub-b"))
         with pytest.raises(AccountError) as mfa:
-            await verify_bind_target(db, get_config(), req, username="btchA", password="secret1")
+            await verify_bind_target(db, get_config(), req, username="btchA", password="Secret1!a")
         challenge = str(mfa.value.kit_extra["challenge_token"])
         ticket_a, _ = await load_bind_ticket(db, raw_a, config=get_config())
         await attach_mfa_challenge(db, ticket_a, challenge)
@@ -453,7 +453,7 @@ async def test_bind_mfa_challenge_rejects_cross_user_ticket_purpose_expired(api)
             get_config(),
             req,
             username="btchA",
-            password="secret1",
+            password="Secret1!a",
             code=totp_a.now(),
             challenge_token=challenge,
             bind_ticket=ticket_a,
@@ -465,7 +465,7 @@ async def test_bind_mfa_challenge_rejects_cross_user_ticket_purpose_expired(api)
                 get_config(),
                 req,
                 username="btchA",
-                password="secret1",
+                password="Secret1!a",
                 challenge_token=challenge,
                 bind_ticket=ticket_b,
             )
@@ -476,7 +476,7 @@ async def test_bind_mfa_challenge_rejects_cross_user_ticket_purpose_expired(api)
                 get_config(),
                 req,
                 username="btchB",
-                password="secret1",
+                password="Secret1!a",
                 challenge_token=challenge,
                 bind_ticket=ticket_a,
             )
@@ -490,7 +490,7 @@ async def test_bind_mfa_challenge_rejects_cross_user_ticket_purpose_expired(api)
                 get_config(),
                 req,
                 username="btchA",
-                password="secret1",
+                password="Secret1!a",
                 challenge_token=challenge,
                 bind_ticket=ticket_a,
                 login_purpose="sso_bind",
@@ -505,7 +505,7 @@ async def test_bind_mfa_challenge_rejects_cross_user_ticket_purpose_expired(api)
                 get_config(),
                 req,
                 username="btchA",
-                password="secret1",
+                password="Secret1!a",
                 challenge_token=challenge,
                 bind_ticket=ticket_a,
             )

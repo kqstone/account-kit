@@ -43,7 +43,7 @@ async def test_register_ignores_is_admin(api):
         json={
             "username": "ign",
             "email": email,
-            "password": "secret1",
+            "password": "Secret1!a",
             "code": code,
             "is_admin": True,
         },
@@ -54,7 +54,7 @@ async def test_register_ignores_is_admin(api):
 
 async def test_cannot_patch_is_admin(api):
     admin, headers = await make_admin(api, "boss")
-    victim, _body = await approved_user(api, "v1")
+    victim, _body = await approved_user(api, "vic1")
     client = api["client"]
     for target, payload in (
         (victim["id"], {"is_admin": True}),
@@ -76,7 +76,7 @@ async def test_cannot_patch_is_admin(api):
 
 async def test_cannot_delete_or_deactivate_admin(api):
     admin, headers = await make_admin(api, "boss")
-    victim, _body = await approved_user(api, "v2")
+    victim, _body = await approved_user(api, "vic2")
     client = api["client"]
     stopped = await client.patch(
         f"/api/admin/account/users/{admin['id']}", json={"is_active": False}, headers=headers
@@ -106,15 +106,15 @@ async def test_cannot_delete_or_deactivate_admin(api):
 async def test_ensure_admin_idempotent_and_refuses(api):
     cfg = get_config()
     async with api["sessions"]() as db:
-        first = await ensure_admin(db, "root", "root@example.com", "secret1", config=cfg)
+        first = await ensure_admin(db, "root", "root@example.com", "Secret1!a", config=cfg)
         again = await ensure_admin(db, "root", "other@example.com", "changed9", config=cfg)
         assert again.id == first.id
         assert again.email == "root@example.com"
         assert again.hashed_password == first.hashed_password
         with pytest.raises(AdminSetupError) as other:
-            await ensure_admin(db, "other", "other@example.com", "secret1", config=cfg)
+            await ensure_admin(db, "other", "other@example.com", "Secret1!a", config=cfg)
         assert other.value.code == "ADMIN_ALREADY_EXISTS"
-        reset = await ensure_admin(db, "root", "root@example.com", "secret99", reset_password=True, config=cfg)
+        reset = await ensure_admin(db, "root", "root@example.com", "Secret99!x", reset_password=True, config=cfg)
         assert reset.username == "root"
 
 
@@ -123,10 +123,10 @@ async def test_ensure_admin_refuses_takeover_when_no_admin(api):
     await approved_user(api, "plain", email="plain@example.com", login=False)
     async with api["sessions"]() as db:
         with pytest.raises(AdminSetupError) as name_err:
-            await ensure_admin(db, "plain", "fresh@example.com", "secret1", config=cfg)
+            await ensure_admin(db, "plain", "fresh@example.com", "Secret1!a", config=cfg)
         assert name_err.value.code == "ADMIN_USERNAME_TAKEN"
         with pytest.raises(AdminSetupError) as email_err:
-            await ensure_admin(db, "fresh", "plain@example.com", "secret1", config=cfg)
+            await ensure_admin(db, "fresh", "plain@example.com", "Secret1!a", config=cfg)
         assert email_err.value.code == "ADMIN_EMAIL_TAKEN"
 
 
@@ -138,7 +138,7 @@ async def test_partial_unique_index_rejects_second_admin(api):
             User(
                 username="second",
                 email="second@example.com",
-                hashed_password=hash_password("secret1"),
+                hashed_password=hash_password("Secret1!a"),
                 role=role.code,
                 is_admin=True,
                 is_active=True,
@@ -165,12 +165,12 @@ async def test_admin_login_lockout(api):
     assert third.status_code == 429
     assert _code(third) == "ACCOUNT_LOCKED"
     assert third.json()["detail"]["retry_after"] >= 1
-    still = await client.post("/api/auth/login", data={"username": "lockadmin", "password": "secret1", "force": "true"})
+    still = await client.post("/api/auth/login", data={"username": "lockadmin", "password": "Secret1!a", "force": "true"})
     assert still.status_code == 429
     for _ in range(6):
         res = await client.post("/api/auth/login", data={"username": "norm", "password": "wrong", "force": "true"})
         assert res.status_code == 401
-    ok = await client.post("/api/auth/login", data={"username": "norm", "password": "secret1", "force": "true"})
+    ok = await client.post("/api/auth/login", data={"username": "norm", "password": "Secret1!a", "force": "true"})
     assert ok.status_code == 200, ok.text
 
 
@@ -181,7 +181,7 @@ async def test_admin_login_lockout_clears_on_success(api):
     client = api["client"]
     await client.post("/api/auth/login", data={"username": "clearadmin", "password": "wrong", "force": "true"})
     await client.post("/api/auth/login", data={"username": "clearadmin", "password": "wrong", "force": "true"})
-    ok = await client.post("/api/auth/login", data={"username": "clearadmin", "password": "secret1", "force": "true"})
+    ok = await client.post("/api/auth/login", data={"username": "clearadmin", "password": "Secret1!a", "force": "true"})
     assert ok.status_code == 200, ok.text
     again = await client.post("/api/auth/login", data={"username": "clearadmin", "password": "wrong", "force": "true"})
     assert again.status_code == 401
@@ -193,7 +193,7 @@ async def test_admin_require_2fa(api):
     cfg.two_factor_email_enabled = True
     admin, headers = await make_admin(api, "mfaadmin")
     client = api["client"]
-    logged = await client.post("/api/auth/login", data={"username": "mfaadmin", "password": "secret1", "force": "true"})
+    logged = await client.post("/api/auth/login", data={"username": "mfaadmin", "password": "Secret1!a", "force": "true"})
     assert logged.status_code == 200, logged.text
     token_headers = bearer(logged.json())
     blocked = await client.get("/api/admin/account/users", headers=token_headers)
@@ -202,13 +202,13 @@ async def test_admin_require_2fa(api):
     missing_pw = await client.post("/api/auth/2fa/setup", json={}, headers=token_headers)
     assert missing_pw.status_code == 400
     assert _code(missing_pw) == "PASSWORD_REQUIRED"
-    setup = await client.post("/api/auth/2fa/setup", json={"password": "secret1"}, headers=token_headers)
+    setup = await client.post("/api/auth/2fa/setup", json={"password": "Secret1!a"}, headers=token_headers)
     assert setup.status_code == 200, setup.text
     totp = pyotp.TOTP(setup.json()["secret"])
     enabled = await client.post("/api/auth/2fa/enable", json={"code": totp.now()}, headers=token_headers)
     assert enabled.status_code == 200, enabled.text
     challenged = await client.post(
-        "/api/auth/login", data={"username": "mfaadmin", "password": "secret1", "force": "true"}
+        "/api/auth/login", data={"username": "mfaadmin", "password": "Secret1!a", "force": "true"}
     )
     assert challenged.status_code == 401
     detail = challenged.json()["detail"]
@@ -234,7 +234,7 @@ async def test_admin_require_2fa(api):
         "/api/auth/login",
         data={
             "username": "mfaadmin",
-            "password": "secret1",
+            "password": "Secret1!a",
             "force": "true",
             "trusted_device_token": trusted or "",
         },
@@ -267,7 +267,7 @@ async def test_admin_token_ttl_and_no_refresh(api):
     _admin, admin_body = await make_admin(api, "ttladmin")
     # make_admin logs in before is_admin is set, so login again as admin.
     admin_login = await api["client"].post(
-        "/api/auth/login", data={"username": "ttladmin", "password": "secret1", "force": "true"}
+        "/api/auth/login", data={"username": "ttladmin", "password": "Secret1!a", "force": "true"}
     )
     assert admin_login.status_code == 200, admin_login.text
     admin_tokens = admin_login.json()
@@ -288,14 +288,14 @@ async def test_admin_password_min_length(api):
     _admin, headers = await make_admin(api, "pwadmin")
     short = await api["client"].post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=headers,
     )
     assert short.status_code == 400
     _u, user_body = await approved_user(api, "pwuser")
     ok = await api["client"].post(
         "/api/auth/change-password",
-        json={"old_password": "secret1", "new_password": "secret2"},
+        json={"old_password": "Secret1!a", "new_password": "Secret2!b"},
         headers=bearer(user_body),
     )
     assert ok.status_code == 200, ok.text
@@ -307,7 +307,7 @@ async def test_admin_login_audit_meta(api):
     client = api["client"]
     await client.post("/api/auth/login", data={"username": "audadmin", "password": "wrong", "force": "true"})
     await client.post("/api/auth/login", data={"username": "auduser", "password": "wrong", "force": "true"})
-    await client.post("/api/auth/login", data={"username": "audadmin", "password": "secret1", "force": "true"})
+    await client.post("/api/auth/login", data={"username": "audadmin", "password": "Secret1!a", "force": "true"})
     from sqlalchemy import select
 
     from account_kit.models import AuthAuditLog
@@ -332,7 +332,7 @@ async def test_query_token_rejected_on_admin(api):
     token = body["access_token"] if "access_token" in body else None
     # make_admin logs in before promoting; login again so token is valid and user is admin.
     logged = await api["client"].post(
-        "/api/auth/login", data={"username": "qadmin", "password": "secret1", "force": "true"}
+        "/api/auth/login", data={"username": "qadmin", "password": "Secret1!a", "force": "true"}
     )
     token = logged.json()["access_token"]
     res = await api["client"].get("/api/admin/account/users", params={"token": token})

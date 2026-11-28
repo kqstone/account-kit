@@ -105,7 +105,7 @@ async def test_migration_skips_index_when_two_admins():
                     User(
                         username=name,
                         email=f"{name}@example.com",
-                        hashed_password=hash_password("secret1"),
+                        hashed_password=hash_password("Secret1!a"),
                         role=role.code,
                         is_admin=True,
                         is_active=True,
