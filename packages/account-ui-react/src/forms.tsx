@@ -137,7 +137,7 @@ export function LoginForm({
   return (
     <form className="ak-form" onSubmit={submit}>
       <label>
-        {L.username}
+        {L.usernameOrEmail}
         <input name="username" value={username} autoComplete="username" onChange={(event) => setUsername(event.target.value)} />
       </label>
       <label>
