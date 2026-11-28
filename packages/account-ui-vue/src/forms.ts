@@ -147,7 +147,7 @@ export const LoginForm = defineComponent({
         },
         [
           field(
-            L.value.username,
+            L.value.usernameOrEmail,
             h("input", {
               name: "username",
               value: username.value,

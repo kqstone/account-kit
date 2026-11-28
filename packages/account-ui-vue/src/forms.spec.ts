@@ -98,6 +98,67 @@ describe("LoginForm remember-login", () => {
   })
 })
 
+describe("LoginForm identifier label", () => {
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  function registerClient() {
+    return {
+      roles: vi.fn().mockResolvedValue([]),
+      register: vi.fn(),
+      sendCode: vi.fn(),
+    }
+  }
+
+  it("shows 用户名/邮箱 / Username / email on login; register stays 用户名 / Username", () => {
+    const client = mockClient()
+    const zh = mount(LoginForm, { props: { client: client as unknown as AccountClient } })
+    const zhUser = zh.find('input[name="username"]')
+    expect(zhUser.element.closest("label")?.textContent).toContain("用户名/邮箱")
+    expect(zhUser.attributes("autocomplete")).toBe("username")
+    expect(zhUser.attributes("placeholder")).toBeUndefined()
+    expect((zhUser.element as HTMLInputElement).type).toBe("text")
+    zh.unmount()
+
+    const en = mount(LoginForm, {
+      props: { client: client as unknown as AccountClient, language: "en" },
+    })
+    expect(en.find('input[name="username"]').element.closest("label")?.textContent).toContain("Username / email")
+    en.unmount()
+
+    const regZh = mount(RegisterForm, { props: { client: registerClient() as unknown as AccountClient } })
+    const regZhLabel = regZh.find('input[autocomplete="username"]').element.closest("label")?.textContent || ""
+    expect(regZhLabel).toContain("用户名")
+    expect(regZhLabel).not.toContain("用户名/邮箱")
+    regZh.unmount()
+
+    const regEn = mount(RegisterForm, {
+      props: { client: registerClient() as unknown as AccountClient, language: "en" },
+    })
+    const regEnLabel = regEn.find('input[autocomplete="username"]').element.closest("label")?.textContent || ""
+    expect(regEnLabel).toContain("Username")
+    expect(regEnLabel).not.toContain("Username / email")
+    regEn.unmount()
+  })
+
+  it("does not precheck username charset so an email identifier can submit", async () => {
+    const client = mockClient()
+    const wrapper = mount(LoginForm, {
+      props: {
+        client: client as unknown as AccountClient,
+        defaultUsername: "alice@example.com",
+        defaultPassword: "secret1",
+      },
+    })
+    await wrapper.find("form.ak-form").trigger("submit")
+    await flushPromises()
+    expect(client.login).toHaveBeenCalledWith("alice@example.com", "secret1", expect.anything())
+    expect(wrapper.text()).not.toContain("用户名无效")
+    wrapper.unmount()
+  })
+})
+
 describe("RegisterForm pending", () => {
   afterEach(() => {
     document.body.innerHTML = ""

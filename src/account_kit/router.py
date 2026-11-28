@@ -63,8 +63,8 @@ from account_kit.service import (
     email_allowed,
     get_user_by_email,
     get_user_by_id,
-    get_user_by_username,
     login_user_tokens,
+    resolve_login_user,
     register_user,
     reset_password,
     to_response,
@@ -174,7 +174,7 @@ async def login(
         await enforce_limit(db, config, f"login:ip:{ip}", config.login_rate_limit_ip, window)
     if name:
         await enforce_limit(db, config, f"login:user:{name.lower()}", config.login_rate_limit_user, window)
-    candidate = await get_user_by_username(db, name) if name else None
+    candidate = await resolve_login_user(db, username)
     if candidate is not None and candidate.is_admin and config.admin_login_rate_limit_user:
         await enforce_limit(
             db, config, f"login:admin_user:{name.lower()}", config.admin_login_rate_limit_user, window

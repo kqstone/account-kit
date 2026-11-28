@@ -133,6 +133,8 @@ export type ProfileLabels = {
 
 export type FormLabels = {
   username: string
+  /** 0.8.1: LoginForm identifier; RegisterForm still uses ``username``. */
+  usernameOrEmail: string
   password: string
   email: string
   fullNameOptional: string
@@ -530,6 +532,7 @@ const profileEn: ProfileLabels = {
 
 const formZh: FormLabels = {
   username: "用户名",
+  usernameOrEmail: "用户名/邮箱",
   password: "密码",
   email: "邮箱",
   fullNameOptional: "姓名（可选）",
@@ -571,6 +574,7 @@ const formZh: FormLabels = {
 
 const formEn: FormLabels = {
   username: "Username",
+  usernameOrEmail: "Username / email",
   password: "Password",
   email: "Email",
   fullNameOptional: "Full name (optional)",

@@ -88,6 +88,73 @@ describe("LoginForm remember-login", () => {
   })
 })
 
+describe("LoginForm identifier label", () => {
+  afterEach(() => {
+    cleanup()
+    document.body.innerHTML = ""
+  })
+
+  function registerClient() {
+    return {
+      roles: vi.fn().mockResolvedValue([]),
+      register: vi.fn(),
+      sendCode: vi.fn(),
+    }
+  }
+
+  it("shows 用户名/邮箱 / Username / email on login; register stays 用户名 / Username", () => {
+    const client = mockClient()
+    const { unmount } = render(
+      <LoginForm client={client as unknown as AccountClient} onSuccess={() => undefined} />,
+    )
+    const zhUser = document.querySelector('input[name="username"]') as HTMLInputElement
+    expect(zhUser.closest("label")?.textContent).toContain("用户名/邮箱")
+    expect(zhUser.autocomplete).toBe("username")
+    expect(zhUser.placeholder).toBe("")
+    expect(zhUser.type).toBe("text")
+    unmount()
+
+    const { unmount: unmountEn } = render(
+      <LoginForm client={client as unknown as AccountClient} language="en" onSuccess={() => undefined} />,
+    )
+    expect((document.querySelector('input[name="username"]') as HTMLInputElement).closest("label")?.textContent).toContain(
+      "Username / email",
+    )
+    unmountEn()
+
+    const { unmount: unmountRegZh } = render(
+      <RegisterForm client={registerClient() as unknown as AccountClient} onSuccess={() => undefined} />,
+    )
+    const regZhLabel = (document.querySelector('input[autocomplete="username"]') as HTMLInputElement).closest("label")?.textContent || ""
+    expect(regZhLabel).toContain("用户名")
+    expect(regZhLabel).not.toContain("用户名/邮箱")
+    unmountRegZh()
+
+    render(
+      <RegisterForm client={registerClient() as unknown as AccountClient} language="en" onSuccess={() => undefined} />,
+    )
+    const regEnLabel = (document.querySelector('input[autocomplete="username"]') as HTMLInputElement).closest("label")?.textContent || ""
+    expect(regEnLabel).toContain("Username")
+    expect(regEnLabel).not.toContain("Username / email")
+  })
+
+  it("does not precheck username charset so an email identifier can submit", async () => {
+    const client = mockClient()
+    render(
+      <LoginForm
+        client={client as unknown as AccountClient}
+        defaultUsername="alice@example.com"
+        defaultPassword="secret1"
+        onSuccess={() => undefined}
+      />,
+    )
+    fireEvent.submit(document.querySelector("form.ak-form") as HTMLFormElement)
+    await waitFor(() => expect(client.login).toHaveBeenCalled())
+    expect(client.login).toHaveBeenCalledWith("alice@example.com", "secret1", expect.anything())
+    expect(document.body.textContent).not.toContain("用户名无效")
+  })
+})
+
 describe("RegisterForm pending", () => {
   afterEach(() => {
     cleanup()

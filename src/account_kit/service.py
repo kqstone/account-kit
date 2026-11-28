@@ -124,6 +124,24 @@ async def get_user_by_email(db: AsyncSession, email: str) -> Optional[User]:
     return result.scalars().first()
 
 
+async def resolve_login_user(db: AsyncSession, username: str) -> Optional[User]:
+    """Look up a user for password login or bind-existing.
+
+    Strip; empty → None. If the input contains ``@``, try email (normalized /
+    case-folded) then exact username (legacy names may contain ``@``). Otherwise
+    username exact match only (case-sensitive). Email wins when both could match.
+    """
+    name = (username or "").strip()
+    if not name:
+        return None
+    if "@" in name:
+        user = await get_user_by_email(db, name)
+        if user is not None:
+            return user
+        return await get_user_by_username(db, name)
+    return await get_user_by_username(db, name)
+
+
 async def get_user_by_id(db: AsyncSession, user_id) -> Optional[User]:
     if isinstance(user_id, str):
         try:
@@ -381,7 +399,7 @@ async def login_user_tokens(
 ) -> tuple[User, dict]:
     """Password login. Returns the token body: ``access_token``, ``token_type`` and,
     with ``refresh_token_enabled``, ``refresh_token`` + ``refresh_expires_in``."""
-    user = await get_user_by_username(db, (username or "").strip())
+    user = await resolve_login_user(db, username)
     hashed = user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH
     password_ok = verify_password(password, hashed)
     if not user or not password_ok:
