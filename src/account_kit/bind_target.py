@@ -27,19 +27,14 @@ from account_kit.i18n import AccountError, account_error
 from account_kit.lockout import clear_lockout, enforce_not_locked, record_lockout_failure
 from account_kit.models import BindTicket, User
 from account_kit.security import verify_password
-from account_kit.service import _DUMMY_PASSWORD_HASH, get_user_by_email, get_user_by_username
+from account_kit.service import _DUMMY_PASSWORD_HASH, resolve_login_user
 from account_kit.state import enforce_limit
 from account_kit.two_factor.service import PURPOSE_LOGIN_2FA, is_enabled, mfa_required, verify_second_factor
 
 
 async def lookup_bind_user(db: AsyncSession, username: str) -> Optional[User]:
-    """Username exact match, or email (case-insensitive) when ``username`` contains ``@``."""
-    name = (username or "").strip()
-    if not name:
-        return None
-    if "@" in name:
-        return await get_user_by_email(db, name)
-    return await get_user_by_username(db, name)
+    """Same lookup as password login: see ``resolve_login_user``."""
+    return await resolve_login_user(db, username)
 
 
 async def _accept_bind_mfa_challenge(
