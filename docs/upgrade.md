@@ -4,6 +4,34 @@
 
 ---
 
+## 升级至 0.8.1（用户名或邮箱登录）
+
+**无数据库迁移。** pin `account-kit==0.8.1` 与 `@kqstone/account-ui-vue` / `-react` `0.8.1`。密码登录同时接受用户名或邮箱；字段名仍是 `username`，`client.login` 签名不变。
+
+### 标识规则
+
+- 含 `@`：先按邮箱查找（已 `normalize_email` / lower）；未命中再按用户名精确匹配（兼容 0.8.0 前老号含 `@`）。
+- 不含 `@`：仍只按用户名精确匹配（大小写敏感）。
+- 邮箱优先，无「用户名与邮箱谁优先」配置开关。
+
+### 失败与文案
+
+- 用户不存在与密码错误仍是 `401 INVALID_CREDENTIALS`，文案保持「用户名或密码错误」/ `Incorrect username or password`。
+- 套件 `LoginForm` 新键 `FormLabels.usernameOrEmail`：zh `用户名/邮箱`，en `Username / email`。不要改共用 `username`（注册仍用该键）。SSO 绑定的 `usernameOrEmail`（「用户名或邮箱」/ `Username or email`）一期不动。
+
+### 宿主跟版
+
+本仓库不改宿主代码。宿主侧：
+
+| 宿主 | 说明 |
+|---|---|
+| **dental-case-pro**、**web-course** | 升 `account-kit` 与对应 UI 包到 0.8.1 即可。无自写 `/login`。 |
+| **dedd-online** | 前端已用套件 `LoginForm`，升 UI 包即可。应**去掉**自写 `POST /login` 及 `_install_reapply_login_compat` 猴补丁，登录完全走套件的 `ACCOUNT_REJECTED`；**保留** `send-code` / `verify-code` / `register` 的重新申请包装。不要只改查找却留下自写 `/login`。 |
+
+自写登录页、或自己 POST `/login` 且文案写死「用户名」的，自己改 label；打 kit 接口即可用邮箱，不必改字段名。
+
+---
+
 ## 升级至 0.8.0（用户名字符集与密码复杂度）
 
 默认密码最短 8 位并要求字母 + 数字 + ASCII 标点；用户名 3–50 且 `^[A-Za-z0-9][A-Za-z0-9._-]*$`。密码登录发现弱密时标记 `password_must_change`，不锁 API。pin `account-kit==0.8.0`。套件 UI 预检与横幅随 0.8.0 前端包。升包前必须跑迁移 / `ensure_schema`。

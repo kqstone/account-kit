@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.8.1（未发布）
+
+密码登录同时接受用户名或邮箱。无数据库迁移、无新错误码。尚未发版。
+
+- `POST /login` / `login_user_tokens` 走 `resolve_login_user`：含 `@` 先按邮箱（已 lower）查找，未命中再精确用户名（兼容老 `@` 用户名）；不含 `@` 仍只按用户名精确（大小写敏感）。邮箱优先，无配置开关。字段名仍是 `username`。`client.login` 签名不变。
+- 失败仍是 `401 INVALID_CREDENTIALS`，文案保持「用户名或密码错误」/ `Incorrect username or password`（未改）。
+- 套件 `LoginForm` 文案改为「用户名/邮箱」/ `Username / email`（新键 `FormLabels.usernameOrEmail`）；注册仍用 `username`。
+- SSO 绑定文案一期未改（仍是「用户名或邮箱」/ `Username or email`）。
+
 ## 0.8.0（2026-11-28）
 
 用户名字符集、密码复杂度默认开启，以及弱密登录标记待改密。

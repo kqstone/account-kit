@@ -27,11 +27,11 @@
 
 ### 登录 `POST {api_prefix}/login`
 
-用户凭据认证。支持单设备会话控制、登录失败图形验证码触发、两步验证挑战派发。
+用户凭据认证。支持单设备会话控制、登录失败图形验证码触发、两步验证挑战派发。字段名仍是 `username`，值接受用户名或邮箱。
 
 - **Content-Type**: `application/x-www-form-urlencoded`
 - **请求字段**:
-  - `username` *(str, 必填)*: 用户名
+  - `username` *(str, 必填)*: 用户名或邮箱。含 `@` 时先按邮箱（已 lower）查找，未命中再精确用户名（兼容老 `@` 用户名）；不含 `@` 仍只按用户名精确（大小写敏感）。
   - `password` *(str, 必填)*: 密码
   - `force` *(bool, 可选)*: 单设备模式下是否强制顶替已有会话，默认 `false`
   - `device_name` *(str, 可选)*: 设备识别名
