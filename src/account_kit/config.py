@@ -114,6 +114,14 @@ class AccountKitConfig:
     session_mode: str = "stateless"
     session_active_hours: int = 12
     require_approval: bool = False
+    # Email verification code on register (POST /register, register_user, and
+    # WeChat register which goes through register_user). Default True keeps the
+    # pre-0.8.2 behaviour: a valid 6-digit code sent to the address is required.
+    # False (e.g. Docker self-hosting without SMTP): the email address is still
+    # required and must be well-formed, but no code is checked. This does not
+    # affect reset-password / change-email / 2FA email codes, nor send-code /
+    # verify-code themselves.
+    register_email_code_required: bool = True
     email_domain_restriction: bool = False
     allowed_email_domains: Tuple[str, ...] = ()
     brand_name: str = "Account"

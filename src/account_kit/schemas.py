@@ -41,7 +41,10 @@ class RegisterRequest(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     email: EmailStr
     password: str
-    code: str = Field(min_length=6, max_length=6)
+    # Required-and-checked only when config.register_email_code_required is
+    # True (the default); enforced in register_user, not here, so hosts that
+    # turn it off can omit the code entirely. Email stays required either way.
+    code: Optional[str] = Field(default="", max_length=6)
     full_name: Optional[str] = Field(default=None, validation_alias=AliasChoices("full_name", "real_name"))
     institution: Optional[str] = None
     gender: Optional[UserGender] = None

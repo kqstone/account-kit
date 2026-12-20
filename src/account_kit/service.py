@@ -321,7 +321,11 @@ async def register_user(db: AsyncSession, config: AccountKitConfig, payload: Reg
         raise account_error(400, "EMAIL_DOMAIN_NOT_ALLOWED", params={"allowed": allowed})
     assert_password(config, payload.password)
     username = assert_username(config, payload.username)
-    await check_code(db, config, payload.email, "register", payload.code)
+    if config.register_email_code_required:
+        code = (payload.code or "").strip()
+        if len(code) != 6 or not code.isdigit():
+            raise account_error(400, "CODE_INVALID")
+        await check_code(db, config, payload.email, "register", code)
 
     if await get_user_by_username(db, username):
         raise account_error(400, "USERNAME_TAKEN")

@@ -4,6 +4,15 @@
 
 ---
 
+## 升级至 0.8.2（注册邮箱验证码可关）
+
+**无数据库迁移。** pin `account-kit==0.8.2` 与 `@kqstone/account-ui-vue` / `-react` `0.8.2`（UI 包无行为变化，仅版本号同步）。
+
+- 新配置 `register_email_code_required`，默认 `True`：注册仍强制 6 位邮箱验证码。唯一可感知变化：缺码 / 格式错误此前是 422，现与错码统一为 `400 CODE_INVALID`。
+- 无 SMTP 的自部署可设 `register_email_code_required=False`：邮箱仍必填且校验格式，注册不验码，前端可不展示发码 / 填码。找回密码、换绑邮箱、2FA 邮箱码不受影响——没有发信能力时这些流程仍不可用，宿主自行决定是否暴露入口。
+
+---
+
 ## 升级至 0.8.1（用户名或邮箱登录）
 
 **无数据库迁移。** pin `account-kit==0.8.1` 与 `@kqstone/account-ui-vue` / `-react` `0.8.1`。密码登录同时接受用户名或邮箱；字段名仍是 `username`，`client.login` 签名不变。

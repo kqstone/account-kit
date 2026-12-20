@@ -58,6 +58,7 @@ from account_kit.config import AccountKitConfig, SmtpConfig
 | `notice_mailer` | `Optional[NoticeMailer]` | `None` | 审批通知发信回调；未设则走 SMTP |
 | `on_pending_user` | `Optional[UserHook]` | `None` | pending 用户创建后钩子，**在 commit 前**运行（可写同一事务）。邮件不在此发送 |
 | `on_approval_decided` | `Optional[UserHook]` | `None` | 审批决定后钩子，**在 commit 前**运行。邮件在 `commit=True` 成功后发送，或宿主调用 `notify_user_approval_decision` |
+| `register_email_code_required` | `bool` | `True` | 注册（`register_user`，含微信注册）是否强制 6 位邮箱验证码。`False` 时邮箱仍必填、格式仍校验，但不验码，`code` 可省略 / 空 / null。不影响找回密码、换绑邮箱、2FA 邮箱码与 `send-code` / `verify-code` |
 | `email_domain_restriction` | `bool` | `False` | 是否开启邮箱后缀白名单限制（**只约束邮箱注册与 SSO create-account**，不约束 bind-existing） |
 | `allowed_email_domains` | `Tuple[str, ...]` | `()` | 允许注册的邮箱域名后缀元组（如 `("example.com",)`） |
 | `role_change_enabled` | `bool` | `False` | 是否允许前台普通用户申请变更所属角色 |
