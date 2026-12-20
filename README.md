@@ -9,7 +9,9 @@
 
 ---
 
-## 功能列表 (0.8.1)
+## 功能列表 (0.8.2)
+
+- **注册邮箱验证码可关（0.8.2）**：`register_email_code_required` 默认 `True`（行为不变）；设 `False` 时邮箱仍必填、但注册不验码，适合无 SMTP 的 Docker 自部署。无迁移。详见 [docs/upgrade.md](docs/upgrade.md)。
 
 - **邮箱登录（0.8.1）**：密码登录可用用户名或邮箱。含 `@` 先按邮箱（大小写折叠）再回退精确用户名。无迁移。套件 `LoginForm` 文案「用户名/邮箱」。详见 [docs/upgrade.md](docs/upgrade.md)。
 - **用户名 / 密码策略（0.8.0）**：用户名 3–50、字母或数字开头，仅 `.` `_` `-`。密码默认最短 8 且须字母 + 数字 + ASCII 标点。弱密登录仍成功，`/me.password_must_change` 软提示。套件 `PasswordForm` 展示规则说明并导出 `passwordMustChangeMessage`；注册 / 重置 / 改密提交前预检。迁移见 [docs/upgrade.md](docs/upgrade.md)。
@@ -119,6 +121,7 @@ mount_account(app, get_db, config)
 | `jwt_secret` | *(必填)* | JWT 签名密钥（生产环境请务必保持保密且随机） |
 | `session_mode` | `"stateless"` | 会话模式：`"stateless"`（无状态令牌）或 `"single_device"`（单设备互踢） |
 | `require_approval` | `False` | 新用户注册是否需管理员在后台审批通过后方可登录 |
+| `register_email_code_required` | `True` | 注册是否强制邮箱验证码；`False` 时邮箱仍必填但不验码（无 SMTP 自部署） |
 | `state_backend` | `"db"` | 安全临时状态存储：`"db"`（写入数据库，支持多进程共享）或 `"memory"` |
 | `refresh_token_enabled` | `False` | 是否启用 Refresh Token 轮换与无感刷新机制 |
 | `two_factor_enabled` | `True` | 是否启用 TOTP 两步验证能力 |

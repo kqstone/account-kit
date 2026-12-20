@@ -266,6 +266,7 @@
   ```
 - **用户名（0.8.0）**: 3–50 字符，字母或数字开头，仅允许 `.` `_` `-`。失败 `USERNAME_INVALID`。保留词整词、大小写不敏感 → `USERNAME_RESERVED`。`forbid_admin_like_usernames` 为 True 时 admin 系子串（含 compact）与 `root` 去分隔符子串 → `USERNAME_ADMIN_LIKE`。
 - **密码（0.8.0）**: 默认最短 8，最长 72 字节；须含字母、数字、ASCII 标点。过短 `PASSWORD_TOO_SHORT`（`params.min`），缺类 `PASSWORD_TOO_WEAK`，超长 `PASSWORD_TOO_LONG`。
+- **邮箱验证码（0.8.2）**: `code` 默认必填并校验（`register_email_code_required=True`），缺码 / 非 6 位数字 / 错码均 `400 CODE_INVALID`。宿主设 `register_email_code_required=False` 时可省略 `code`，邮箱仍必填。
 - **响应 (200 OK)**: 返回注册成功的用户信息。若 `require_approval=True`，用户初始状态为 `approval_status="pending"`，需审批后才可登录。
 
 ---

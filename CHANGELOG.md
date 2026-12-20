@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.8.2（2026-12-20）
+
+注册邮箱验证码可关。无数据库迁移、无新错误码。
+
+- 新配置 `register_email_code_required: bool = True`。默认 True，行为与 0.8.1 一致：`register_user`（含走它的微信注册）强制校验发到该邮箱的 6 位验证码，缺码 / 非 6 位数字 / 错码均 `400 CODE_INVALID`（此前缺码与格式错误是 schema 422，现统一由 service 拒绝）。
+- 设为 False（面向无 SMTP 的 Docker 自部署）：邮箱仍必填且须格式合法，但注册不验码，`code` 可省略 / 为空 / 为 null。`RegisterRequest.code` 改为 `Optional[str] = ""`。
+- 不影响找回密码、换绑邮箱、2FA 邮箱码，也不影响 `send-code` / `verify-code` 本身。套件 UI 无行为变化（仍可照常发码填码），仅版本号同步。
+
 ## 0.8.1（2026-11-29）
 
 密码登录同时接受用户名或邮箱。无数据库迁移、无新错误码。
