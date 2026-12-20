@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.8.3（2026-12-20）
+
+套件 UI 注册表单跟上邮箱验证码开关。无数据库迁移、无新错误码、后端无行为变化。
+
+- React / Vue `RegisterForm` 新 prop `emailCodeRequired`（默认 `true`，行为不变）；宿主后端 `register_email_code_required=false` 时传 `false`，表单隐藏验证码行、提交 `code` 为空，邮箱仍必填。
+
 ## 0.8.2（2026-12-20）
 
 注册邮箱验证码可关。无数据库迁移、无新错误码。

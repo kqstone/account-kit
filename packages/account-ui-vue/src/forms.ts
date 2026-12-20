@@ -197,6 +197,8 @@ export const RegisterForm = defineComponent({
     labels: { type: Object as PropType<DeepPartial<FormLabels>>, default: null },
     extraPayload: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
     beforeSubmit: { type: Function as PropType<() => boolean | Promise<boolean | void>>, default: null },
+    // False hides the email-code row (host register_email_code_required=false).
+    emailCodeRequired: { type: Boolean, default: true },
   },
   emits: ["success"],
   setup(props, { emit, slots }) {
@@ -260,7 +262,7 @@ export const RegisterForm = defineComponent({
           username: username.value.trim(),
           email: email.value.trim(),
           password: password.value,
-          code: code.value.trim(),
+          code: props.emailCodeRequired ? code.value.trim() : "",
           full_name: fullName.value.trim() || undefined,
           institution: institution.value.trim() || undefined,
           gender: gender.value || undefined,
@@ -303,7 +305,9 @@ export const RegisterForm = defineComponent({
             ]),
           ),
           field(L.value.birthOptional, h("input", { type: "month", value: birth.value, onInput: (event: Event) => { birth.value = textOf(event) } })),
-          h(CodeInputRow, { label: L.value.code, modelValue: code.value, maxlength: 6, inputmode: "numeric", autocomplete: "one-time-code", buttonText: send.buttonText(L.value, L.value.sendCode, email.value), buttonDisabled: send.buttonDisabled(email.value), "onUpdate:modelValue": (v: string) => { code.value = v }, onButtonClick: () => void sendCode() }),
+          props.emailCodeRequired
+            ? h(CodeInputRow, { label: L.value.code, modelValue: code.value, maxlength: 6, inputmode: "numeric", autocomplete: "one-time-code", buttonText: send.buttonText(L.value, L.value.sendCode, email.value), buttonDisabled: send.buttonDisabled(email.value), "onUpdate:modelValue": (v: string) => { code.value = v }, onButtonClick: () => void sendCode() })
+            : null,
           roles.value.length
             ? field(
                 L.value.role,

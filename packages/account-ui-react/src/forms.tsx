@@ -169,11 +169,14 @@ export function RegisterForm({
   client,
   language,
   labels,
+  emailCodeRequired = true,
   onSuccess,
 }: {
   client: AccountClient
   language?: string
   labels?: DeepPartial<FormLabels> | null
+  /** False hides the email-code row (host register_email_code_required=false). */
+  emailCodeRequired?: boolean
   onSuccess: (user: AccountUser) => void
 }) {
   ensureAccountStyle()
@@ -239,7 +242,7 @@ export function RegisterForm({
         username: username.trim(),
         email: email.trim(),
         password,
-        code: code.trim(),
+        code: emailCodeRequired ? code.trim() : "",
         full_name: fullName.trim() || undefined,
         institution: institution.trim() || undefined,
         gender: gender || undefined,
@@ -290,17 +293,19 @@ export function RegisterForm({
         {L.birthOptional}
         <input type="month" value={birth} onChange={(event) => setBirth(event.target.value)} />
       </label>
-      <CodeInputRow
-        label={L.code}
-        value={code}
-        maxLength={6}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        onChange={setCode}
-        buttonText={send.buttonText(L, L.sendCode, email)}
-        buttonDisabled={send.buttonDisabled(email)}
-        onButtonClick={() => void sendCode()}
-      />
+      {emailCodeRequired ? (
+        <CodeInputRow
+          label={L.code}
+          value={code}
+          maxLength={6}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          onChange={setCode}
+          buttonText={send.buttonText(L, L.sendCode, email)}
+          buttonDisabled={send.buttonDisabled(email)}
+          onButtonClick={() => void sendCode()}
+        />
+      ) : null}
       {roles.length ? (
         <label>
           {L.role}
